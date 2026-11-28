@@ -138,8 +138,8 @@ details>summary{cursor:pointer;list-style:none} details>summary::-webkit-details
    (Supabase > Project Settings > API)
    ===================================================================== */
 const CONFIG = {
-  SUPABASE_URL: 'https://INCOLLA-QUI.supabase.co',
-  SUPABASE_ANON_KEY: 'INCOLLA-QUI-LA-CHIAVE-ANON',
+  SUPABASE_URL: 'https://ugrkuwlwcahokknrkfsm.supabase.co',
+  SUPABASE_ANON_KEY: 'sb_publishable_i6GRDGEll7gIq7TuosPpvA_840k0HKX',
 };
 
 /* ---------------- avvio client ---------------- */
@@ -212,7 +212,7 @@ async function q(p) {
 function traduciErrore(e) {
   const m = e?.message || String(e);
   if (/row-level security|permission denied/i.test(m)) return 'Non hai i permessi per questa operazione';
-  if (/Failed to fetch|NetworkError/i.test(m)) return 'Connessione assente, riprova';
+  if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Connessione assente, riprova';
   if (/duplicate key/i.test(m)) return 'Esiste già';
   return m;
 }
