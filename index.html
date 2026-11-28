@@ -310,7 +310,7 @@ function validDate(y, m, d) {
 
 /* tutte le date trovate in un testo (OCR o voce) */
 function trovaDate(text) {
-  const t = text.replace(/[Oo](?=\d)|(?<=\d)[Oo]/g, '0');
+  const t = text.replace(/(\d)[Oo]/g, '$10').replace(/[Oo](\d)/g, '0$1');
   const out = [];
   let m;
   const re1 = /(\d{1,2})\s*[\/\.\-]\s*(\d{1,2})\s*[\/\.\-]\s*(\d{2,4})/g;
