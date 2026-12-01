@@ -13,9 +13,9 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{
+:root{--f:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",Inter,system-ui,"Segoe UI",Roboto,sans-serif;
   --bg:#F6F5F1; --card:#FFFFFF; --ink:#1C1B19; --muted:#5E5B55; --line:#E8E5DE; --line2:#EFECE6;
   --accent:#1F6F6A; --accent-ink:#16524E; --accent-soft:#E6F0EF; --accent-light:#BFD8D5;
   --warn:#8A4B0B; --warn-soft:#FBF1E4; --warn-line:#C8781E; --danger:#9A3B1E; --dark:#1C1B19; --on-dark:#FFFFFF;
@@ -40,11 +40,11 @@ html[data-theme="scuro"]{
   }
 }
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);-webkit-text-size-adjust:100%}
 body{min-height:100vh}
 a{color:var(--accent)}
 button,input,select,textarea{font:inherit;color:inherit}
-h1{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:600;font-size:1.6rem;margin:0}
+h1{font-family:var(--f);font-weight:600;font-size:1.6rem;margin:0}
 h2{font-size:.95rem;font-weight:600;margin:0}
 .h2s{font-size:.8rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:0}
 #app{max-width:560px;margin:0 auto;padding:1rem 1.25rem calc(6.5rem + env(safe-area-inset-bottom))}
@@ -66,7 +66,7 @@ h2{font-size:.95rem;font-weight:600;margin:0}
 button.item{cursor:pointer}
 .hero{background:var(--accent);color:#fff;border-radius:18px;padding:1.1rem;display:flex;flex-direction:column;gap:.7rem}
 html[data-theme="scuro"] .hero{color:#0f1f1e}
-.big{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;font-size:2rem;line-height:1.1}
+.big{font-family:var(--f);font-weight:700;font-size:2rem;line-height:1.1}
 .bar{height:8px;background:var(--line2);border-radius:4px;overflow:hidden}
 .bar>div{height:100%;background:var(--accent);border-radius:4px}
 .hero .bar{background:rgba(255,255,255,.25)} .hero .bar>div{background:#fff}
@@ -93,7 +93,7 @@ html[data-theme="scuro"] .hero{color:#0f1f1e}
 label.f{display:flex;flex-direction:column;gap:.25rem;font-size:.78rem;color:var(--muted)}
 .inp{min-height:2.75rem;border-radius:12px;border:1px solid var(--chip-line);padding:0 .75rem;font-size:1rem;color:var(--ink);background:var(--card);width:100%}
 textarea.inp{padding:.6rem .75rem;min-height:5rem}
-.inp.money{font-family:"Space Grotesk",Inter,sans-serif;font-size:1.5rem;font-weight:700;min-height:3.4rem}
+.inp.money{font-family:var(--f);font-size:1.5rem;font-weight:700;min-height:3.4rem}
 .check{display:flex;align-items:center;justify-content:space-between;gap:.6rem;min-height:3rem;padding:0 .9rem}
 .check input{width:1.35rem;height:1.35rem;accent-color:var(--accent);flex:none}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:var(--line);border-radius:12px;padding:4px}
@@ -181,14 +181,14 @@ a.chip{display:inline-flex;align-items:center;text-decoration:none}
 /* tastierino */
 .k-cat{width:100%;background:var(--card);border:1px solid var(--line2);border-radius:16px;padding:.5rem .7rem;gap:.7rem;cursor:pointer;color:var(--ink)}
 .k-disp{text-align:right;padding:.2rem .3rem 0}
-.k-val{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;font-size:2.6rem;line-height:1.1;overflow-wrap:anywhere}
+.k-val{font-family:var(--f);font-weight:700;font-size:2.6rem;line-height:1.1;overflow-wrap:anywhere}
 .keys{display:grid;grid-template-columns:repeat(4,1fr);gap:.45rem}
-.key{height:3.6rem;border-radius:14px;border:0;background:var(--card);box-shadow:var(--shadow);font-size:1.5rem;font-weight:600;color:var(--ink);cursor:pointer;font-family:"Space Grotesk",Inter,sans-serif}
+.key{height:3.6rem;border-radius:14px;border:0;background:var(--card);box-shadow:var(--shadow);font-size:1.5rem;font-weight:600;color:var(--ink);cursor:pointer;font-family:var(--f)}
 .key:active{background:var(--soft)}
 .key-op{background:var(--soft);color:var(--accent-ink)}
 .key-ok{background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center}
 /* grafici */
-.donut-c{font:700 17px "Space Grotesk",Inter,sans-serif;fill:var(--ink)}
+.donut-c{font:700 17px var(--f);fill:var(--ink)}
 .donut-s{font:500 10px Inter,sans-serif;fill:var(--muted)}
 .ring-t{font:700 12px Inter,sans-serif;fill:var(--ink)}
 .ring-b{background:none;border:0;padding:0;cursor:pointer}
@@ -260,24 +260,24 @@ html[data-theme="scuro"]{--salvia:#24403A}
 .i3d{display:inline-block;flex:none;background-image:var(--i3d);background-size:800% 900%;background-repeat:no-repeat}
 .topx{display:grid;grid-template-columns:5.6rem 1fr 5.6rem;align-items:center;margin:-.2rem -.6rem .6rem}
 .mese-btn{background:none;border:0;cursor:pointer;color:var(--ink);display:flex;flex-direction:column;align-items:center;line-height:1.15;padding:.3rem}
-.mese-btn>span{font-family:"Space Grotesk",Inter,sans-serif;font-size:1.3rem;font-weight:700;letter-spacing:-.01em;display:inline-flex;align-items:center;gap:.3rem}
+.mese-btn>span{font-family:var(--f);font-size:1.3rem;font-weight:700;letter-spacing:-.01em;display:inline-flex;align-items:center;gap:.3rem}
 .mese-btn small{font-size:.7rem;color:var(--muted);font-weight:500}
 .caret{display:inline-flex;opacity:.7}
 .bell{position:relative}
 .bell i{position:absolute;top:.6rem;right:.65rem;width:.6rem;height:.6rem;border-radius:50%;background:#E5484D;border:2px solid var(--bg)}
-.h2b{font-family:"Space Grotesk",Inter,sans-serif;font-size:1.2rem;font-weight:700;letter-spacing:-.01em}
+.h2b{font-family:var(--f);font-size:1.2rem;font-weight:700;letter-spacing:-.01em}
 /* saldo */
 .hero2{position:relative;overflow:hidden;color:#fff;border-radius:26px;padding:1.2rem 1.2rem 1rem;
   background:linear-gradient(150deg,#167A73 0%,#0F5D59 55%,#0C4A47 100%);box-shadow:0 14px 30px -12px rgba(15,76,74,.55),0 2px 6px rgba(15,76,74,.18)}
 .hero-onda{position:absolute;inset:0;width:100%;height:100%}
 .h-lab{font-size:.95rem;opacity:.9;font-weight:500}
-.h-big{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;font-size:2.55rem;line-height:1.1;letter-spacing:-.02em;margin-top:.15rem}
+.h-big{font-family:var(--f);font-weight:700;font-size:2.55rem;line-height:1.1;letter-spacing:-.02em;margin-top:.15rem}
 .h-wallet{color:#7FD6C6;opacity:.95;margin-top:.2rem}
 .h-line{height:1px;background:rgba(127,214,198,.45);margin:.85rem 0 .8rem;position:relative}
 .h-io{display:grid;grid-template-columns:1fr 1px 1fr;align-items:center;gap:.9rem;position:relative}
 .h-io a{display:flex;align-items:center;gap:.65rem;color:#fff;text-decoration:none;min-width:0}
 .h-io a>span:last-child{display:flex;flex-direction:column;line-height:1.2;min-width:0}
-.h-io b{font-family:"Space Grotesk",Inter,sans-serif;font-size:1.15rem;font-weight:700;white-space:nowrap}
+.h-io b{font-family:var(--f);font-size:1.15rem;font-weight:700;white-space:nowrap}
 .h-lab2{font-size:.8rem;opacity:.88}
 .h-c{width:2.6rem;height:2.6rem;flex:none;border-radius:50%;background:rgba(255,255,255,.16);display:inline-flex;align-items:center;justify-content:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.15)}
 .h-vsep{width:1px;height:2.4rem;background:rgba(127,214,198,.45)}
@@ -328,6 +328,53 @@ nav#nav a.on::before{background:var(--salvia);width:3.6rem;height:2.1rem;top:.5r
   background:linear-gradient(150deg,#167A73,#0F5D59);box-shadow:0 6px 14px -4px rgba(15,76,74,.5);transition:transform .12s ease-out}
 .piu:active{transform:scale(.9)}
 .h-pay .grow{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ===================== Home identica al riferimento ===================== */
+:root{--onda:#E3F1EC;--navy:#1E2A3A}
+html[data-theme="scuro"]{--onda:#1B2B28;--navy:#EDEBE6}
+@media (prefers-color-scheme: dark){html[data-theme="auto"]{--onda:#1B2B28;--navy:#EDEBE6}}
+#app{position:relative}
+.home-onda{position:absolute;top:0;right:0;width:70%;height:15rem;z-index:-1;pointer-events:none}
+#app{isolation:isolate}
+.topx{grid-template-columns:3rem 1fr 3rem;margin:-.2rem -.5rem .9rem}
+.tx-ico{color:var(--petrolio2)}
+html[data-theme="scuro"] .tx-ico{color:#9BE3D6}
+@media (prefers-color-scheme: dark){html[data-theme="auto"] .tx-ico{color:#9BE3D6}}
+.mese-btn>span{font-size:1.45rem;font-weight:600;color:var(--navy);letter-spacing:-.015em}
+.bell i{top:.45rem;right:.5rem;width:.7rem;height:.7rem}
+.hero3{position:relative;color:#fff;filter:drop-shadow(0 14px 22px rgba(20,80,70,.28)) drop-shadow(0 2px 4px rgba(20,80,70,.12))}
+.h3-bg{position:absolute;inset:0;width:100%;height:100%}
+.h3-in{position:relative;padding:1.75rem 1.15rem 1rem}
+.hero3 .h-lab{font-size:1.25rem;font-weight:500;opacity:.95}
+.hero3 .h-big{display:block;font-family:var(--f);font-weight:700;font-size:3.3rem;line-height:1.05;letter-spacing:-.03em;margin-top:.2rem}
+.hero3 .h-big .eu{font-size:.68em;letter-spacing:0}
+.hero3 .h-wallet{color:#8EE0CB;margin-top:.4rem}
+.hero3 .h-line{background:rgba(142,224,203,.55);margin:1rem 0 .95rem}
+.hero3 .h-io{gap:1rem}
+.hero3 .h-c{width:3.3rem;height:3.3rem;background:rgba(255,255,255,.17);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 2px 6px rgba(0,0,0,.08)}
+.hero3 .h-lab2{font-size:1.02rem;opacity:.95}
+.hero3 .h-io b{font-family:var(--f);font-size:1.45rem;letter-spacing:-.01em}
+.hero3 .h-vsep{height:3.2rem;background:rgba(142,224,203,.55)}
+.hero3 .h-pay{margin-top:1rem;border-radius:22px;padding:.8rem 1rem;font-size:1rem;background:rgba(255,255,255,.13)}
+.hero3 .h-pay svg:first-child{color:#8EE0CB}
+.bud-0{padding:1rem 1.1rem;gap:1rem;border-radius:22px;background:#FBFAF7}
+html[data-theme="scuro"] .bud-0{background:var(--card)}
+@media (prefers-color-scheme: dark){html[data-theme="auto"] .bud-0{background:var(--card)}}
+.bud-0 b{font-size:1.12rem;color:var(--navy)} .bud-0 .small{font-size:.92rem}
+.bud-ico{width:3.9rem;height:3.9rem;background:radial-gradient(circle at 40% 35%,#fff,var(--soft))}
+.h2b{font-family:var(--f);font-size:1.4rem;font-weight:700;color:var(--navy)}
+.tiles{gap:.7rem}
+.tile{padding:.8rem .4rem .75rem;border-radius:22px;gap:.3rem}
+.tile .cic{width:3.6rem;height:3.6rem}
+.tile-n{font-size:.95rem;font-weight:700;color:var(--navy)}
+.tile-v{font-size:.92rem}
+.fab3{position:fixed;z-index:5;right:max(1rem,calc(50% - 265px));bottom:calc(5.5rem + env(safe-area-inset-bottom));height:3.5rem;padding:0 1.4rem 0 1.1rem;border-radius:1.75rem;border:0;cursor:pointer;
+  display:flex;align-items:center;gap:.5rem;font-family:var(--f);font-size:1.1rem;font-weight:600;color:#fff;
+  background:linear-gradient(150deg,#1D6B62,#0F4C4A);box-shadow:0 12px 26px -8px rgba(15,76,74,.6),0 2px 6px rgba(15,76,74,.25);transition:transform .4s var(--molla),opacity .25s}
+.fab3:active{transform:scale(.95)}
+.fab3.via{transform:translateY(8rem);opacity:0;pointer-events:none}
+.hero3 .h-pay{font-size:.93rem}
+.hero3 .h-pay .grow{white-space:normal;overflow:visible}
 
 </style>
 </head>
@@ -2391,7 +2438,7 @@ const topIcone = () => `<div class="row" style="gap:0;margin-right:-.6rem">
   <button class="icon-btn" onclick="A.menu()" aria-label="Menu">${icon('menu')}</button>
   <button class="piu" onclick="A.nuovoMov()" aria-label="Aggiungi una spesa o un'entrata">${icon('plus', 24)}</button></div>`;
 
-const ICO_WALLET = '<svg viewBox="0 0 48 48" width="52" height="52" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 15l22-7a3 3 0 013.8 2.1L36 15"/><rect x="6" y="15" width="34" height="25" rx="5"/><path d="M40 23h-7a4 4 0 000 8h7z"/><circle cx="33.5" cy="27" r=".6" fill="currentColor"/></svg>';
+const ICO_WALLET = '<svg viewBox="0 0 48 48" width="62" height="62" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 15l22-7a3 3 0 013.8 2.1L36 15"/><rect x="6" y="15" width="34" height="25" rx="5"/><path d="M40 23h-7a4 4 0 000 8h7z"/><circle cx="33.5" cy="27" r=".6" fill="currentColor"/></svg>';
 const ICO_BARRE = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3" y="14" width="4" height="7" rx="2" fill="currentColor" opacity=".55"/><rect x="10" y="9" width="4" height="12" rx="2" fill="currentColor" opacity=".8"/><rect x="17" y="3" width="4" height="18" rx="2" fill="currentColor"/></svg>';
 
 V.mese = async () => {
@@ -2416,26 +2463,34 @@ V.mese = async () => {
   const [y, m] = [+da.slice(0, 4), +da.slice(5, 7)];
 
   /* testata: menu, mese, avvisi */
-  const testata = `<div class="topx">
-    <button class="icon-btn" onclick="A.menu()" aria-label="Menu">${icon('menu', 24)}</button>
-    <button class="mese-btn" onclick="A.sceltaMese()" aria-label="Cambia mese"><span>${cap(MESI[m - 1])} ${y} <span class="caret">${icon('chev', 16)}</span></span>
+  const testata = `<svg class="home-onda" viewBox="0 0 390 260" preserveAspectRatio="none" aria-hidden="true"><path d="M150 0 H390 V200 C340 150 300 120 250 95 C210 75 170 40 150 0Z" fill="var(--onda)"/></svg>
+  <div class="topx">
+    <button class="icon-btn tx-ico" onclick="A.menu()" aria-label="Menu">${icon('menu', 28)}</button>
+    <button class="mese-btn" onclick="A.sceltaMese()" aria-label="Cambia mese"><span>${cap(MESI[m - 1])} ${y} <span class="caret">${icon('chev', 18)}</span></span>
       ${S.case.length > 1 ? `<small>${esc(S.casaNome)}</small>` : ''}</button>
-    <span class="row" style="gap:.15rem;justify-content:flex-end"><button class="icon-btn bell" onclick="A.campanella()" aria-label="Avvisi${avvisi.length ? ': ' + avvisi.length : ''}">${icon('bell', 24)}${avvisi.length ? '<i></i>' : ''}</button>
-      <button class="piu" onclick="A.nuovoMov()" aria-label="Aggiungi una spesa o un'entrata">${icon('plus', 24)}</button></span></div>`;
+    <button class="icon-btn tx-ico bell" onclick="A.campanella()" aria-label="Avvisi${avvisi.length ? ': ' + avvisi.length : ''}">${icon('bell', 28)}${avvisi.length ? '<i></i>' : ''}</button></div>`;
 
-  /* riquadro del saldo */
-  const hero = `<div class="hero2">
-    <svg class="hero-onda" viewBox="0 0 400 220" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 C120 0 220 70 400 10 L400 0 L0 0Z" fill="rgba(255,255,255,.07)"/><path d="M180 220 C260 150 300 120 400 40 L400 220Z" fill="rgba(255,255,255,.08)"/></svg>
-    <div class="between" style="align-items:flex-start;position:relative">
-      <div><div class="h-lab">Saldo del mese</div><div class="h-big">${saldo < 0 ? '−' : ''}${eur(Math.abs(saldo))}</div></div>
-      <span class="h-wallet">${ICO_WALLET}</span></div>
-    <div class="h-line"></div>
-    <div class="h-io">
-      <a href="#/movimenti/entrate"><span class="h-c">${icon('dn', 22)}</span><span><span class="h-lab2">Entrate</span><b>${eur(totE)}</b></span></a>
-      <span class="h-vsep"></span>
-      <a href="#/movimenti/uscite"><span class="h-c">${icon('up', 22)}</span><span><span class="h-lab2">Uscite</span><b>${eur(totU)}</b></span></a></div>
-    <button class="h-pay" onclick="document.getElementById('da-pagare').scrollIntoView({behavior:'smooth'})">${ICO_BARRE}
-      <span class="grow">${scadU.length ? `Da pagare: <b>${eur(daPagareTot)}</b> · ${scadU.length} ${scadU.length === 1 ? 'scadenza' : 'scadenze'}` : 'Niente da pagare questo mese'}</span>${icon('next', 18)}</button>
+  /* riquadro del saldo, con il bordo superiore a onda */
+  const soldi = (v, cls = '') => { const t = eur(Math.abs(v)).replace(/\s*€$/, ''); return `<span class="${cls}">${v < 0 ? '−' : ''}${t}<span class="eu"> €</span></span>`; };
+  const hero = `<div class="hero3">
+    <svg class="h3-bg" viewBox="0 0 350 300" preserveAspectRatio="none" aria-hidden="true">
+      <defs><linearGradient id="h3g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4C9F8B"/><stop offset=".45" stop-color="#2F7D6E"/><stop offset="1" stop-color="#1E5D55"/></linearGradient>
+        <linearGradient id="h3l" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#9FE0CC" stop-opacity=".22"/></linearGradient></defs>
+      <path d="M0 32 C0 14 12 4 30 4 C110 2 190 30 262 32 C300 33 322 24 334 24 C344 25 350 34 350 46 L350 274 C350 289 339 300 324 300 L26 300 C11 300 0 289 0 274Z" fill="url(#h3g)"/>
+      <path d="M175 300 C250 245 300 160 350 70 L350 274 C350 289 339 300 324 300Z" fill="url(#h3l)"/>
+    </svg>
+    <div class="h3-in">
+      <div class="between" style="align-items:flex-start">
+        <div><div class="h-lab">Saldo del mese</div>${soldi(saldo, 'h-big')}</div>
+        <span class="h-wallet">${ICO_WALLET}</span></div>
+      <div class="h-line"></div>
+      <div class="h-io">
+        <a href="#/movimenti/entrate"><span class="h-c">${icon('dn', 28)}</span><span><span class="h-lab2">Entrate</span><b>${eur(totE)}</b></span></a>
+        <span class="h-vsep"></span>
+        <a href="#/movimenti/uscite"><span class="h-c">${icon('up', 28)}</span><span><span class="h-lab2">Uscite</span><b>${eur(totU)}</b></span></a></div>
+      <button class="h-pay" onclick="document.getElementById('da-pagare').scrollIntoView({behavior:'smooth'})">${ICO_BARRE}
+        <span class="grow">${scadU.length ? `Ancora da pagare: <b>${eur(daPagareTot)}</b> · ${scadU.length} ${scadU.length === 1 ? 'scadenza' : 'scadenze'}` : 'Niente da pagare questo mese'}</span>${icon('next', 20)}</button>
+    </div>
   </div>`;
 
   /* budget */
@@ -2453,7 +2508,7 @@ V.mese = async () => {
       <div class="grid3 bud-n"><div><span>Budget</span><b>${eur(budTot)}</b></div><div><span>Speso</span><b>${eur(totU)}</b></div><div><span>${resta >= 0 ? 'Restano' : 'Superato'}</span><b class="${resta >= 0 ? 'pos' : 'danger'}">${eur(Math.abs(resta))}</b></div></div>
       ${confronto ? `<div class="tiny muted">${confronto}</div>` : ''}</a>`;
   } else {
-    budHtml = `<a class="card bud-0" href="#/budget"><span class="bud-ico">${i3d('🎯', 2.5)}</span><span class="grow"><b>Imposta un budget mensile</b><br><span class="small muted">Così vedi quanto puoi ancora spendere</span></span>${icon('next', 20)}</a>`;
+    budHtml = `<a class="card bud-0" href="#/budget"><span class="bud-ico">${i3d('🎯', 2.6)}</span><span class="grow"><b>Imposta un budget mensile</b><br><span class="small muted">Così vedi quanto puoi ancora spendere</span></span>${icon('next', 20)}</a>`;
   }
 
   /* riquadri delle categorie (le sottocategorie contano nella loro madre) */
@@ -2462,7 +2517,7 @@ V.mese = async () => {
     const st = catStile(c), sp = spesoCat[c.id] || 0, b = bud.find((x) => x.categoria_id === c.id);
     const pct = b ? Math.min(100, Math.round((sp / b.importo_mensile) * 100)) : null;
     return `<button class="tile" style="--c:${st.colore}" onclick="A.tasti('${c.id}')" aria-label="Segna una spesa in ${esc(c.nome)}">
-      <span class="cic">${i3d(st.icona, 2.05)}</span><span class="tile-n">${esc(c.nome)}</span><span class="tile-v ${sp ? '' : 'muted'}">${eur(sp)}</span>
+      <span class="cic">${i3d(st.icona, 2.35)}</span><span class="tile-n">${esc(c.nome)}</span><span class="tile-v ${sp ? '' : 'muted'}">${eur(sp)}</span>
       ${pct != null ? `<span class="bar"><span style="width:${pct}%;${pct >= 100 ? 'background:var(--danger)' : ''}"></span></span>` : ''}</button>`;
   };
 
@@ -2490,7 +2545,8 @@ V.mese = async () => {
       ${scad.length ? `<div class="card list">${scad.map(rigaScad).join('')}</div><div class="tiny muted">Scorri una riga verso sinistra per saltare la scadenza.</div>` : '<div class="card empty">Niente da pagare in questo mese 🎉</div>'}</div>
     <div class="stack"><div class="between"><h2 class="h2b">Ultimi movimenti</h2><a class="small bold link" href="#/movimenti">Tutti ›</a></div>
       ${mov.length ? `<div class="card list">${mov.slice(0, 4).map(rigaMov).join('')}</div>` : '<div class="card empty">Ancora nessun movimento</div>'}</div>
-  </div>`;
+  </div>
+  <button class="fab3" onclick="A.nuovoMov()" aria-label="Aggiungi una spesa o un\'entrata">${icon('plus', 24)}Aggiungi</button>`;
 };
 
 /* pulsante +: spesa o entrata */
@@ -2502,6 +2558,19 @@ A.nuovoMov = () => {
     <a class="card item" href="#/aggiungi" onclick="closeSheet()">${i3d('🧾', 2)}<span class="grow"><b>Con foto dello scontrino</b><br><span class="small muted">Allegato, detraibile, più dettagli</span></span>›</a>
     <a class="card item" href="#/voce/nuova" onclick="closeSheet()">${i3d('📄', 2)}<span class="grow"><b>Nuova spesa che si ripete</b><br><span class="small muted">Bolletta, rata, abbonamento</span></span>›</a>`);
 };
+/* il pulsante Aggiungi si fa da parte mentre scorri e in fondo alla pagina, così non copre nulla */
+(() => {
+  let yP = 0, t;
+  const agg = () => {
+    const f = document.querySelector('.fab3'); if (!f) return;
+    const y = window.scrollY, fondo = y + innerHeight > document.documentElement.scrollHeight - 120;
+    if (y > yP + 3) f.classList.add('via');
+    clearTimeout(t); t = setTimeout(() => f.classList.toggle('via', fondo && y > 40), 450);
+    yP = y;
+  };
+  window.addEventListener('scroll', agg, { passive: true });
+})();
+
 /* campanella: avvisi di oggi */
 A.campanella = async () => {
   const r = S.tmp.avvisi || (await riepilogoOggi(true));
