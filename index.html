@@ -224,6 +224,35 @@ nav#nav .in{isolation:isolate}
 .note{border-radius:16px}
 .btn.fill,.key-ok,.fab,.chip.on{color:var(--on-dark)}
 
+/* ===================== movimento in stile iOS ===================== */
+:root{--molla:cubic-bezier(.32,.72,0,1)}
+html,body{touch-action:manipulation}
+button,a,.tile,.key{-webkit-tap-highlight-color:transparent}
+.btn,.tile,.key,.quick a,.sq,.chip,.icon-btn,.cal-d,.swatch,.emoji-grid button,.sw-b,.fab,.k-cat,.hero-io a{transition:transform .12s ease-out,background-color .12s,opacity .12s}
+.btn:active,.quick a:active,.sq:active,.chip:active,.cal-d:active,.k-cat:active,.hero-io a:active{transform:scale(.97)}
+.tile:active,.key:active,.fab:active,.icon-btn:active,.swatch:active,.emoji-grid button:active{transform:scale(.93)}
+a.item:active,button.item:active,.sw-f>a.item:active{background:var(--soft)}
+.sw-f{transition:transform .38s var(--molla)}
+.sheet-bg{animation:velo-in .28s ease-out both}
+.sheet{animation:sale .42s var(--molla) both;transition:transform .38s var(--molla);will-change:transform}
+.sheet-bg.out{animation:velo-out .24s ease-in both;pointer-events:none}
+.sheet-bg.out .sheet{transform:translateY(100%)!important;transition:transform .26s cubic-bezier(.4,0,1,1)}
+@keyframes sale{from{transform:translateY(100%)}to{transform:none}}
+@keyframes velo-in{from{background:rgba(0,0,0,0)}}
+@keyframes velo-out{to{background:rgba(0,0,0,0)}}
+#toast{transition:transform .38s var(--molla),opacity .2s}
+/* barra in basso con effetto vetro */
+nav#nav{background:rgba(255,255,255,.78);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--line)}
+html[data-theme="scuro"] nav#nav{background:rgba(30,29,27,.78)}
+@media (prefers-color-scheme: dark){html[data-theme="auto"] nav#nav{background:rgba(30,29,27,.78)}}
+.view{animation:entra .22s ease-out both}
+@keyframes entra{from{opacity:0}}
+/* chi ha attivato "Riduci movimento" sull'iPhone vede solo dissolvenze */
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  .tile:active,.key:active,.btn:active,.fab:active{transform:none}
+}
+
 </style>
 </head>
 <body>
@@ -331,7 +360,45 @@ function sheet(html) {
   document.body.appendChild(bg);
   const f = bg.querySelector('input,select,textarea'); if (f && !f.dataset.nofocus) setTimeout(() => f.focus(), 50);
 }
-function closeSheet() { $('#sheet')?.remove(); }
+function closeSheet() {
+  const el = $('#sheet'); if (!el) return;
+  el.removeAttribute('id'); el.classList.add('out');
+  const sh = el.firstElementChild; if (sh) { sh.style.transition = ''; sh.style.transform = ''; }
+  setTimeout(() => el.remove(), MOTO_RIDOTTO() ? 0 : 260);
+}
+const MOTO_RIDOTTO = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* tendina dal basso: si chiude trascinandola giù, segue il dito e tiene conto della velocità */
+(() => {
+  let d = null;
+  document.addEventListener('pointerdown', (e) => {
+    const sh = e.target.closest('#sheet .sheet');
+    if (!sh || e.target.closest('input,textarea,select,.emoji-grid,.chips.scroll')) return;
+    d = { sh, y: e.clientY, x: e.clientX, on: false, st: [] };
+  }, { passive: true });
+  document.addEventListener('pointermove', (e) => {
+    if (!d) return;
+    const dy = e.clientY - d.y, dx = e.clientX - d.x;
+    if (!d.on) {
+      if (dy > 8 && dy > Math.abs(dx) && d.sh.scrollTop <= 0) { d.on = true; d.sh.style.transition = 'none'; d.y = e.clientY; }
+      else if (Math.abs(dx) > 8 || dy < -8) { d = null; return; } else return;
+    }
+    const y = e.clientY - d.y;
+    d.sh.style.transform = `translateY(${y > 0 ? y : -Math.sqrt(-y) * 2}px)`;
+    d.st.push([e.timeStamp, y]); if (d.st.length > 6) d.st.shift();
+  }, { passive: true });
+  const fine = () => {
+    if (!d) return;
+    const { sh, on, st } = d; d = null;
+    if (!on) return;
+    S.tmp.swiped = Date.now();
+    const y = st.length ? st[st.length - 1][1] : 0;
+    const v = st.length > 1 ? (st[st.length - 1][1] - st[0][1]) / Math.max(1, st[st.length - 1][0] - st[0][0]) : 0;
+    sh.style.transition = '';
+    if (y > 140 || (v > 0.5 && y > 20)) { sh.style.transform = 'translateY(100%)'; closeSheet(); }
+    else sh.style.transform = '';
+  };
+  document.addEventListener('pointerup', fine); document.addEventListener('pointercancel', fine);
+})();
 function chooseSheet(title, opts) {
   return new Promise((res) => {
     S.tmp.choose = (v) => { closeSheet(); res(v); };
@@ -427,22 +494,27 @@ function chiudiSwipe(tranne) { document.querySelectorAll('.sw-f.open').forEach((
     const f = e.target.closest('.sw-f');
     if (!f) { if (!e.target.closest('.sw-acts')) chiudiSwipe(); return; }
     chiudiSwipe(f);
-    st = { f, x: e.clientX, y: e.clientY, base: f.classList.contains('open') ? -larg(f) : 0, dx: 0, on: false };
+    st = { f, x: e.clientX, y: e.clientY, base: f.classList.contains('open') ? -larg(f) : 0, dx: 0, on: false, st: [] };
   }, { passive: true });
   document.addEventListener('pointermove', (e) => {
     if (!st) return;
     const dx = e.clientX - st.x, dy = e.clientY - st.y;
     if (!st.on) { if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.3) { st.on = true; st.f.style.transition = 'none'; st.f.parentNode.classList.add('vis'); } else if (Math.abs(dy) > 10) { st = null; return; } else return; }
-    st.dx = dx; const w = larg(st.f);
-    st.f.style.transform = `translateX(${Math.max(-w - 20, Math.min(0, st.base + dx))}px)`;
+    st.dx = dx; const w = larg(st.f), pos = st.base + dx;
+    st.st.push([e.timeStamp, e.clientX]); if (st.st.length > 6) st.st.shift();
+    /* oltre i limiti il movimento si "frena", come un elastico */
+    const x = pos > 0 ? Math.sqrt(pos) * 2 : pos < -w ? -w - Math.sqrt(-w - pos) * 3 : pos;
+    st.f.style.transform = `translateX(${x}px)`;
   }, { passive: true });
   const fine = () => {
     if (!st) return;
-    const { f, on, base, dx } = st; st = null;
+    const { f, on, base, dx, st: h } = st; st = null;
     f.style.transition = '';
     if (!on) return;
     S.tmp.swiped = Date.now();
-    const w = larg(f), aperto = base + dx < -w / 2;
+    const v = h.length > 1 ? (h[h.length - 1][1] - h[0][1]) / Math.max(1, h[h.length - 1][0] - h[0][0]) : 0;
+    /* conta anche la spinta: un colpo veloce apre o chiude anche se il movimento è corto */
+    const w = larg(f), aperto = v < -0.35 ? true : v > 0.35 ? false : base + dx < -w / 2;
     f.classList.toggle('open', aperto); f.style.transform = aperto ? `translateX(${-w}px)` : '';
     if (!aperto) setTimeout(() => !f.classList.contains('open') && f.parentNode.classList.remove('vis'), 250);
   };
@@ -722,13 +794,18 @@ async function render() {
   disegnaNav(isTop ? name : null);
   disegnaBanner();
   const n = ++renderN;
-  app.innerHTML = '<div class="spin">Carico…</div>';
+  /* stessa pagina ridisegnata (dopo un salvataggio): niente "Carico…", niente salto in cima */
+  const chiave = location.hash, stessa = chiave === S.ultimaPagina;
+  S.ultimaPagina = chiave;
+  const y = window.scrollY;
+  const tSpin = stessa ? null : setTimeout(() => n === renderN && (app.innerHTML = '<div class="spin">Carico…</div>'), 150);
   S.tmp.after = null;
   try {
     const html = await view(...args.map(decodeURIComponent));
+    clearTimeout(tSpin);
     if (n !== renderN) return;
-    if (html != null) app.innerHTML = html;
-    window.scrollTo(0, 0);
+    if (html != null) app.innerHTML = stessa ? html : `<div class="view">${html}</div>`;
+    window.scrollTo(0, stessa ? y : 0);
     S.tmp.after && (S.tmp.after(), (S.tmp.after = null));
   } catch (e) {
     console.error(e);
