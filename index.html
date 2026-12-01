@@ -375,6 +375,9 @@ html[data-theme="scuro"] .bud-0{background:var(--card)}
 .fab3.via{transform:translateY(8rem);opacity:0;pointer-events:none}
 .hero3 .h-pay{font-size:.93rem}
 .hero3 .h-pay .grow{white-space:normal;overflow:visible}
+.tag.r{background:#FBE4E1;color:#B4321F;font-weight:600}
+html[data-theme="scuro"] .tag.r{background:#3A1F1B;color:#F2A496}
+@media (prefers-color-scheme: dark){html[data-theme="auto"] .tag.r{background:#3A1F1B;color:#F2A496}}
 
 </style>
 </head>
@@ -1622,7 +1625,8 @@ A.meno = async (id, esito = 'usato') => {
   let qta = passo(p.unita);
   if (!qta) { const v = await askSheet(`Quanto hai ${esito === 'buttato' ? 'buttato' : 'usato'}? (${p.unita})`, { label: `In casa: ${n2(p.in_casa)}`, value: n2(p.in_casa) }); if (v === null) return; qta = num(v); if (!qta) return; }
   await q(sb.rpc('consuma', { p_prodotto: id, p_quantita: qta, p_esito: esito }));
-  if (esito === 'buttato') toast('Segnato come buttato');
+  if (p.in_casa - qta <= 0 && p.lista_se_finito !== false && S.imp.lista_auto !== false && modulo('spesa')) toast(`${p.nome} è finito: è nella lista della spesa`, false, ['Vedi', () => go('spesa')]);
+  else if (esito === 'buttato') toast('Segnato come buttato');
   render();
 };
 A.piu = async (id) => {
@@ -1697,14 +1701,15 @@ function campiProdotto(p) {
       <label class="f">Unità<select id="pr-unita" class="inp">${UNITA.map((u) => `<option ${u === p.unita ? 'selected' : ''}>${u}</option>`).join('')}</select></label></div>
     <div class="grid2"><label class="f">Scorta minima<input id="pr-min" class="inp" inputmode="decimal" value="${n2(p.scorta_minima || 0)}"></label>
       <label class="f">Dura dopo l'apertura (giorni)<input id="pr-aperto" class="inp" inputmode="numeric" value="${p.durata_aperto_giorni ?? ''}"></label></div>
-    <label class="f">Codice a barre<input id="pr-code" class="inp" inputmode="numeric" value="${esc(p.codice_barre || '')}"></label></div>`;
+    <label class="f">Codice a barre<input id="pr-code" class="inp" inputmode="numeric" value="${esc(p.codice_barre || '')}"></label>
+    <label class="row" style="gap:.6rem;cursor:pointer"><input id="pr-fin" type="checkbox" ${p.lista_se_finito !== false ? 'checked' : ''} style="width:1.3rem;height:1.3rem;accent-color:var(--accent)"><span class="small">Quando finisce, mettilo nella lista della spesa</span></label></div>`;
 }
 function formProdotto(p) {
   return `${topbar('Nuovo prodotto', 'cambusa')}<div class="stack-l" style="margin-top:.75rem">${campiProdotto(p)}
     <div class="tiny muted">Con la scorta minima, quando scendi sotto il prodotto finisce da solo nella lista della spesa.</div>
     <button class="btn primary" onclick="A.prodSalva()">Crea e aggiungi il primo lotto</button></div>`;
 }
-const leggiProdotto = () => ({ nome: val('pr-nome'), posto_id: val('pr-posto') || null, unita: val('pr-unita'), scorta_minima: num(val('pr-min')) || 0, durata_aperto_giorni: parseInt(val('pr-aperto'), 10) || null, codice_barre: val('pr-code') || null });
+const leggiProdotto = () => ({ nome: val('pr-nome'), posto_id: val('pr-posto') || null, unita: val('pr-unita'), scorta_minima: num(val('pr-min')) || 0, durata_aperto_giorni: parseInt(val('pr-aperto'), 10) || null, codice_barre: val('pr-code') || null, lista_se_finito: $('#pr-fin') ? $('#pr-fin').checked : true });
 A.prodSalva = async (id) => {
   if (guard()) return;
   const row = leggiProdotto(); if (!row.nome) return toast('Dai un nome al prodotto', true);
@@ -1833,10 +1838,10 @@ async function syncSpesa() {
 V.spesa = async () => {
   const lista = await caricaSpesa();
   S.tmp.spesa = lista;
-  const auto = lista.filter((x) => !x.preso && x.origine === 'auto'), mano = lista.filter((x) => !x.preso && x.origine !== 'auto'), presi = lista.filter((x) => x.preso);
+  const auto = lista.filter((x) => !x.preso && (x.origine === 'auto' || x.origine === 'finito')).sort((a, b) => (a.origine === 'finito' ? 0 : 1) - (b.origine === 'finito' ? 0 : 1)), mano = lista.filter((x) => !x.preso && x.origine !== 'auto' && x.origine !== 'finito'), presi = lista.filter((x) => x.preso);
   const coda = lsGet(LS_Q(), []).length;
   const riga = (x) => swipe(`<div class="item"><label class="row grow" style="cursor:pointer"><input type="checkbox" ${x.preso ? 'checked' : ''} style="width:1.4rem;height:1.4rem;accent-color:var(--accent)" onchange="A.spToggle('${x.id}',this.checked)">
-      <span class="grow ${x.preso ? 'strike' : ''}">${esc(x.nome)}</span>${x.quantita ? `<span class="small muted">${n2(x.quantita)} ${esc(unitaBreve(x.unita))}</span>` : ''}</label>
+      <span class="grow ${x.preso ? 'strike' : ''}">${esc(x.nome)}${x.origine === 'finito' ? '<br><span class="tag r">Finito in cambusa</span>' : x.origine === 'auto' ? '<br><span class="tag w">Sotto la scorta minima</span>' : ''}</span>${x.quantita ? `<span class="small muted">${n2(x.quantita)} ${esc(unitaBreve(x.unita))}</span>` : ''}</label>
       <button class="sq" style="border:0" aria-label="Togli ${esc(x.nome)}" onclick="A.spDel('${x.id}')">${icon('x', 16)}</button></div>`, [['Togli', 'rosso', `A.spDel('${x.id}')`]]);
   const sez = (t, arr, hint = '') => (arr.length ? `<div class="stack"><div class="between"><h2 ${t === 'Nel carrello' ? 'class="muted"' : ''}>${t}</h2><span class="tiny muted">${hint}</span></div><div class="card list">${arr.map(riga).join('')}</div></div>` : '');
   return `${casaHeader()}
@@ -1847,7 +1852,7 @@ V.spesa = async () => {
       <input id="sp-in" class="grow" style="border:0;outline:0;background:transparent;font-size:1rem;min-height:2.6rem" placeholder="Aggiungi qualcosa…" onkeydown="if(event.key==='Enter')A.spAdd()">
       ${microfonoAttivo() ? `<button class="sq" aria-label="Detta a voce" onclick="A.spVoce()">${icon('mic', 18)}</button>` : ''}
       <button class="sq" style="background:var(--accent);border-color:var(--accent);color:#fff" aria-label="Aggiungi" onclick="A.spAdd()">${icon('plus', 18)}</button></div>
-    ${sez('Mancano in cambusa', auto, 'aggiunti da soli')}${sez('Aggiunti a mano', mano)}${sez('Nel carrello', presi)}
+    ${sez('Dalla cambusa', auto, 'aggiunti da soli')}${sez('Aggiunti a mano', mano)}${sez('Nel carrello', presi)}
     ${!lista.length ? '<div class="card empty">La lista è vuota</div>' : ''}
     <div class="row"><label class="btn dark" style="cursor:pointer;min-height:3.2rem">${icon('cam', 18)}Scontrino<input id="sp-scontrino" type="file" accept="image/*" capture="environment" class="sr" onchange="A.spScontrino()"></label>
       <button class="btn primary grow" onclick="A.spFine()" ${presi.length ? '' : 'disabled'}>Fine spesa · in cambusa</button></div>
@@ -2545,6 +2550,9 @@ V.mese = async () => {
       ${scad.length ? `<div class="card list">${scad.map(rigaScad).join('')}</div><div class="tiny muted">Scorri una riga verso sinistra per saltare la scadenza.</div>` : '<div class="card empty">Niente da pagare in questo mese 🎉</div>'}</div>
     <div class="stack"><div class="between"><h2 class="h2b">Ultimi movimenti</h2><a class="small bold link" href="#/movimenti">Tutti ›</a></div>
       ${mov.length ? `<div class="card list">${mov.slice(0, 4).map(rigaMov).join('')}</div>` : '<div class="card empty">Ancora nessun movimento</div>'}</div>
+    <div class="quick">
+      <a href="#/voci">${i3d('📄', 1.9)}Voci</a><a href="#/obiettivi">${i3d('🐷', 1.9)}Obiettivi</a>
+      ${modulo('detrazioni') ? `<a href="#/detrazioni">${i3d('🧾', 1.9)}Detrazioni</a>` : ''}<a href="#/promemoria">${i3d('🛡️', 1.9)}Promemoria</a></div>
   </div>
   <button class="fab3" onclick="A.nuovoMov()" aria-label="Aggiungi una spesa o un\'entrata">${icon('plus', 24)}Aggiungi</button>`;
 };
