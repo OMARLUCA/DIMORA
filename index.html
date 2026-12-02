@@ -431,6 +431,8 @@ const CONFIG = {
 
 /* ---------------- avvio client ---------------- */
 const RAW_HASH = location.hash;
+/* arrivo da un link email per scegliere la password (?pw=1), qualunque sia il tipo di link */
+const DA_LINK_PASSWORD = /[?&]pw=1/.test(location.search) || /type=(invite|recovery)/.test(RAW_HASH);
 const sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
 });
@@ -438,7 +440,7 @@ const sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, 
 const S = {
   user: null, profilo: null, case: [], casaId: null, casaNome: '', ownCasaId: null, assistenza: null,
   imp: null, cat: [], met: [], per: [], posti: [],
-  mese: null, anno: new Date().getFullYear(), mustSetPassword: /type=(invite|recovery)/.test(RAW_HASH),
+  mese: null, anno: new Date().getFullYear(), mustSetPassword: DA_LINK_PASSWORD,
   tmp: {},
 };
 
@@ -503,6 +505,7 @@ function traduciErrore(e) {
   if (/row-level security|permission denied/i.test(m)) return 'Non hai i permessi per questa operazione';
   if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Connessione assente, riprova';
   if (/duplicate key/i.test(m)) return 'Esiste già';
+  if (/rate limit/i.test(m)) return 'Troppe email inviate in poco tempo: riprova tra un\'ora';
   return m;
 }
 const readOnly = () => !!(S.assistenza && S.assistenza.modalita === 'lettura');
@@ -1050,7 +1053,7 @@ A.login = async () => {
 A.recupera = async () => {
   const email = val('l-email') || await askSheet('Recupera la password', { label: 'La tua email', type: 'email' });
   if (!email) return;
-  await q(sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname }));
+  await q(sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname + '?pw=1' }));
   toast('Ti ho mandato una email per scegliere una nuova password');
 };
 function vPassword() {
@@ -1067,6 +1070,7 @@ A.salvaPassword = async () => {
   const { data, error } = await sb.auth.updateUser({ password: p1 });
   if (error) return toast(traduciErrore(error), true);
   S.mustSetPassword = false; toast('Password salvata');
+  history.replaceState(null, '', location.pathname);
   await caricaUtente(data.user);
 };
 A.esci = async () => { await sb.auth.signOut(); S.user = null; S.assistenza = null; history.replaceState(null, '', location.pathname); render(); };
@@ -2218,12 +2222,12 @@ V.admin = async () => {
 };
 A.adminInvita = async () => {
   const email = val('adm-email'); if (!/^\S+@\S+\.\S+$/.test(email)) return toast('Email non valida', true);
-  await chiamaAdmin({ action: 'invite', email, redirectTo: location.origin + location.pathname });
+  await chiamaAdmin({ action: 'invite', email, redirectTo: location.origin + location.pathname + '?pw=1' });
   toast('Invito inviato a ' + email); render();
 };
 A.adminReset = async (email) => {
   if (!(await confirmSheet('Reimpostare l\'accesso?', `${email} riceverà una email per scegliere una nuova password.`))) return;
-  await q(sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname })); toast('Email inviata');
+  await q(sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname + '?pw=1' })); toast('Email inviata');
 };
 A.adminAttivo = async (id, attivo) => {
   if (!attivo && !(await confirmSheet('Disattivare l\'utente?', 'Non potrà più entrare finché non lo riattivi. I suoi dati restano.', 'Disattiva', true))) return;
