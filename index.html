@@ -385,6 +385,17 @@ html[data-theme="scuro"] .tag.r{background:#3A1F1B;color:#F2A496}
 html[data-theme="scuro"] .cal-d.g-pag{background:#24403A;color:#bfe9d6}
 @media (prefers-color-scheme: dark){html[data-theme="auto"] .cal-d.g-pag{background:#24403A;color:#bfe9d6}}
 .btn.danger{color:var(--danger)}
+/* aiuti in casa: rosso da pagare, verde pagato */
+.cal-d.g-da{background:#D64545;color:#fff}
+.cal-d.g-pag{background:#2E9E5B;color:#fff}
+html[data-theme="scuro"] .cal-d.g-pag,html[data-theme="scuro"] .cal-d.g-da{color:#fff}
+@media (prefers-color-scheme: dark){html[data-theme="auto"] .cal-d.g-pag{background:#2E9E5B;color:#fff}}
+.c-ko{color:#C62F2F} .c-ok{color:#23855A}
+html[data-theme="scuro"] .c-ko{color:#FF8A80} html[data-theme="scuro"] .c-ok{color:#6CCB97}
+@media (prefers-color-scheme: dark){html[data-theme="auto"] .c-ko{color:#FF8A80} html[data-theme="auto"] .c-ok{color:#6CCB97}}
+.tag.rr{background:#D64545;color:#fff;font-weight:700} .tag.gg{background:#2E9E5B;color:#fff;font-weight:700}
+.gruppo{border-left:6px solid transparent} .gr-ko{border-left-color:#D64545} .gr-ok{border-left-color:#2E9E5B}
+.gr-ok .btn.fill,.gr-ko .btn.fill{background:#D64545;border-color:#D64545}
 
 </style>
 </head>
@@ -3089,7 +3100,7 @@ V.collaboratori = async () => {
     return `<a class="card pad row" style="gap:.9rem;color:inherit;text-decoration:none;${c.attivo ? '' : 'opacity:.55'}" href="#/collab/${c.id}">
       <span class="cic" style="width:3.2rem;height:3.2rem">${i3d(ruoloIco(c.ruolo), 2.1)}</span>
       <span class="grow"><b>${esc(c.nome)}</b><br><span class="small muted">${esc(c.ruolo)} · ${tariffaTxt(c)}</span></span>
-      <span style="text-align:right">${tot ? `<b>${eur(tot)}</b><br><span class="tiny warn bold">da pagare</span>` : '<span class="tiny ok bold">tutto pagato</span>'}</span></a>`;
+      <span style="text-align:right">${tot ? `<b class="c-ko">${eur(tot)}</b><br><span class="tiny c-ko bold">da pagare</span>` : '<span class="tiny c-ok bold">✓ tutto pagato</span>'}</span></a>`;
   };
   return `${topbar('Aiuti in casa', 'mese', 'Babysitter, collaboratori domestici')}
   <div class="stack-l" style="margin-top:.75rem">
@@ -3128,11 +3139,11 @@ V.collab = async (id) => {
   const blocco = ([k, arr]) => {
     const [per, pag] = k.split('|'), pagata = pag !== 'da', tot = sum(arr, (g) => g.importo), ore = sum(arr, (g) => g.ore || 0);
     const chiuso = periodoChiuso(per, c.frequenza);
-    return `<div class="card pad stack" style="gap:.55rem">
-      <div class="between"><b>${nomePeriodo(per, c.frequenza)}</b>${pagata ? '<span class="tag g">Pagato</span>' : chiuso ? '<span class="tag w">Da pagare</span>' : '<span class="tag">In corso</span>'}</div>
+    return `<div class="card pad stack gruppo ${pagata ? 'gr-ok' : 'gr-ko'}" style="gap:.55rem">
+      <div class="between"><b>${nomePeriodo(per, c.frequenza)}</b>${pagata ? '<span class="tag gg">✓ Pagato</span>' : `<span class="tag rr">Da pagare${chiuso ? '' : ' · in corso'}</span>`}</div>
       <div class="list">${arr.slice().sort((x, y) => (x.data < y.data ? -1 : 1)).map((g) => swipe(`<button class="item" style="width:100%;background:none;border:0;text-align:left;color:inherit;cursor:pointer;padding:.45rem 0" onclick="A.giornata('${g.data}')">
           <span class="grow">${giornoLungo((g.data))}${g.note ? `<br><span class="tiny muted">${esc(g.note)}</span>` : ''}</span>
-          ${g.ore ? `<span class="small muted">${n2(g.ore)} ore</span>` : ''}<b class="nowrap" style="min-width:5rem;text-align:right">${eur(g.importo)}</b></button>`,
+          ${g.ore ? `<span class="small muted">${n2(g.ore)} ore</span>` : ''}<b class="nowrap ${g.pagata ? 'c-ok' : 'c-ko'}" style="min-width:5rem;text-align:right">${eur(g.importo)}</b></button>`,
           g.pagata ? [] : [['Elimina', 'rosso', `A.giornataElimina('${g.id}')`]])).join('')}</div>
       <div class="between" style="border-top:1px solid var(--line2);padding-top:.55rem">
         <span class="small muted">${arr.length} ${arr.length === 1 ? 'giornata' : 'giornate'}${ore ? ` · ${n2(ore)} ore` : ''}</span><b style="font-size:1.15rem">${eur(tot)}</b></div>
@@ -3146,14 +3157,14 @@ V.collab = async (id) => {
   return `${topbar(c.nome, 'collaboratori', `${esc(c.ruolo)} · ${tariffaTxt(c)} · paga ${FREQ_TXT[c.frequenza]}`)}
   <div class="stack-l" style="margin-top:.75rem">
     <div class="grid2">
-      <div class="card pad"><div class="tiny muted">Da pagare</div><div class="bold ${totDa ? 'warn' : 'ok'}" style="font-size:1.35rem">${eur(totDa)}</div><div class="tiny muted">${daPag.length} ${daPag.length === 1 ? 'giornata' : 'giornate'}</div></div>
-      <div class="card pad"><div class="tiny muted">Pagato nel ${anno}</div><div class="bold" style="font-size:1.35rem">${eur(sum(pagAnno, (g) => g.importo))}</div><div class="tiny muted">${pagAnno.length} giornate</div></div></div>
+      <div class="card pad"><div class="tiny muted">Da pagare</div><div class="bold ${totDa ? 'c-ko' : 'c-ok'}" style="font-size:1.35rem">${eur(totDa)}</div><div class="tiny muted">${daPag.length} ${daPag.length === 1 ? 'giornata' : 'giornate'}</div></div>
+      <div class="card pad"><div class="tiny muted">Pagato nel ${anno}</div><div class="bold c-ok" style="font-size:1.35rem">${eur(sum(pagAnno, (g) => g.importo))}</div><div class="tiny muted">${pagAnno.length} giornate</div></div></div>
     ${perG[t] ? '' : `<button class="btn primary" onclick="A.giornata('${t}')">${icon('plus', 18)}Segna oggi</button>`}
     <div class="card pad stack">
       <div class="mnav" style="margin:0;box-shadow:none;border:0"><button class="icon-btn" onclick="S.collMese=monthStart(addMonths(S.collMese,-1));render()" aria-label="Mese precedente">${icon('back', 20)}</button>
         <span class="bold">${cap(MESI[+da.slice(5, 7) - 1])} ${da.slice(0, 4)}</span><button class="icon-btn" onclick="S.collMese=monthStart(addMonths(S.collMese,1));render()" aria-label="Mese successivo">${icon('next', 20)}</button></div>
       <div class="cal">${['L', 'M', 'M', 'G', 'V', 'S', 'D'].map((x) => `<b>${x}</b>`).join('')}${celle.join('')}</div>
-      <div class="row tiny muted" style="gap:1rem;flex-wrap:wrap"><span><span class="dot" style="background:var(--petrolio2)"></span> da pagare</span><span><span class="dot" style="background:#9BCFB8"></span> pagata</span><span>tocca un giorno per segnarlo</span></div></div>
+      <div class="row tiny muted" style="gap:1rem;flex-wrap:wrap"><span><span class="dot" style="background:#D64545"></span> da pagare</span><span><span class="dot" style="background:#2E9E5B"></span> pagata</span><span>tocca un giorno per segnarlo</span></div></div>
     ${lista.length ? lista.map(blocco).join('') : ''}
     <div class="grid2"><button class="btn" onclick="A.collabPdfScelta()">${icon('down', 18)}PDF conteggi</button>
       <button class="btn ghost" onclick="A.collabForm('${c.id}')">${icon('gear', 18)}Tariffa e dati</button></div>
