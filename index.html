@@ -378,8 +378,8 @@ html[data-theme="scuro"] .bud-0{background:var(--card)}
 .tag.r{background:#FBE4E1;color:#B4321F;font-weight:600}
 html[data-theme="scuro"] .tag.r{background:#3A1F1B;color:#F2A496}
 @media (prefers-color-scheme: dark){html[data-theme="auto"] .tag.r{background:#3A1F1B;color:#F2A496}}
-.quick{grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:.4rem}
-.quick a{font-size:.68rem;text-align:center;line-height:1.15;padding:.65rem .15rem}
+.quick{grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
+.quick a{font-size:.74rem;text-align:center;line-height:1.15;padding:.7rem .3rem;overflow-wrap:anywhere}
 .cal-d.g-da{background:var(--petrolio2);color:#fff}
 .cal-d.g-pag{background:#CFE8DC;color:#145a46}
 html[data-theme="scuro"] .cal-d.g-pag{background:#24403A;color:#bfe9d6}
@@ -1231,6 +1231,7 @@ V.pagamento = async (id) => {
     <div class="card pad stack" style="gap:.2rem"><span class="small muted">${p.tipo === 'entrata' ? 'Incassato' : 'Pagato'}</span><span class="big">${eur(p.importo)}</span>
       ${annullato ? '<span class="small danger bold">Annullato</span>' : `<span class="small ok bold">Registrato il ${fmtD(p.creato_il.slice(0, 10))}</span>`}</div>
     <div class="card list">
+      ${p.descrizione ? `<div class="item"><span class="grow">Descrizione</span><b>${esc(p.descrizione)}</b></div>` : ''}
       <div class="item"><span class="grow">Data</span><b>${fmtD(p.data)}</b></div>
       <div class="item"><span class="grow">Metodo</span><b>${esc(metName(p.metodo_id) || '—')}</b></div>
       <div class="item"><span class="grow">Categoria</span><b>${esc(catName(p.categoria_id))}</b></div>
@@ -1238,23 +1239,49 @@ V.pagamento = async (id) => {
       ${p.detraibile ? `<div class="item"><span class="grow">Detraibile</span><b>${esc(byId(S.per, p.persona_id)?.nome || 'sì')}</b></div>` : ''}
       <div class="item"><span class="grow">Allegato</span>${p.allegato ? `<button class="btn sm" onclick="apriAllegato('${esc(p.allegato)}')">Apri</button>` : '<span class="muted small">nessuno</span>'}</div>
     </div>
-    ${annullato ? '' : `<button class="btn" onclick="A.pagModifica()">Modifica importo o data</button>
+    ${annullato ? '' : `<button class="btn" onclick="A.pagModifica()">Modifica</button>
     <button class="btn red" onclick="A.pagAnnulla()">Annulla pagamento</button>
     <div class="tiny muted">Se annulli, la scadenza torna tra quelle da pagare. La modifica resta nel registro.</div>`}
   </div>`;
 };
 A.pagModifica = async () => {
   if (guard()) return;
-  const p = S.tmp.pag;
+  const p = S.tmp.pag, perVoce = !!(p.voce_id || p.scadenza_id);
+  S.tmp.pm = { tipo: p.tipo, cat: p.categoria_id, met: p.metodo_id };
+  const catHtml = () => { $('#pm-cat').innerHTML = chipCategorie(S.tmp.pm.tipo, S.tmp.pm.cat, 'A.pmCat'); };
+  S.tmp.pmCatHtml = catHtml;
   S.tmp.pagSave = async () => {
-    await q(sb.from('pagamenti').update({ importo: num(val('pm-imp')) ?? p.importo, data: val('pm-data') || p.data, consumo: num(val('pm-cons')) }).eq('id', p.id));
+    const importo = num(val('pm-imp'));
+    if (!(importo > 0)) return toast('Inserisci un importo valido', true);
+    const det = modulo('detrazioni') && checked('pm-det');
+    const row = { tipo: S.tmp.pm.tipo, importo, data: val('pm-data') || p.data, categoria_id: S.tmp.pm.cat || null, metodo_id: S.tmp.pm.met || null,
+      descrizione: val('pm-desc').trim() || null, detraibile: det, persona_id: det ? val('pm-per') || null : null };
+    if (p.consumo != null) row.consumo = num(val('pm-cons'));
+    const f = fileDi('pm-file'); if (f) row.allegato = await caricaAllegato(f);
+    await q(sb.from('pagamenti').update(row).eq('id', p.id));
     closeSheet(); toast('Pagamento aggiornato'); render();
   };
-  sheet(`<h2>Modifica</h2><label class="f">Importo<input id="pm-imp" class="inp money" inputmode="decimal" value="${moneyStr(p.importo)}"></label>
+  sheet(`<h2>Modifica ${p.tipo === 'entrata' ? 'incasso' : 'pagamento'}</h2>
+    ${perVoce ? '' : `<div class="seg" id="pm-tipo"><button class="${p.tipo === 'uscita' ? 'on' : ''}" onclick="A.pmTipo('uscita')">Spesa</button><button class="${p.tipo === 'entrata' ? 'on' : ''}" onclick="A.pmTipo('entrata')">Entrata</button></div>`}
+    <label class="f">Importo<input id="pm-imp" class="inp money" inputmode="decimal" value="${moneyStr(p.importo)}"></label>
+    <label class="f">Cosa<input id="pm-desc" class="inp" value="${esc(p.descrizione || '')}" placeholder="Es. idraulico"></label>
+    <div class="stack"><span class="small muted">Categoria</span><div id="pm-cat"></div></div>
+    <div class="stack"><span class="small muted">Pagato con</span><div class="chips" id="pm-met">${S.met.filter((m) => !m.archiviato || m.id === p.metodo_id).map((m) => `<button class="chip ${m.id === p.metodo_id ? 'on' : ''}" data-id="${m.id}" onclick="A.pmMet('${m.id}')">${esc(m.nome)}</button>`).join('')}</div></div>
     <label class="f">Data<input id="pm-data" class="inp" type="date" value="${p.data}"></label>
     ${p.consumo != null ? `<label class="f">Consumo<input id="pm-cons" class="inp" inputmode="decimal" value="${n2(p.consumo)}"></label>` : ''}
+    ${modulo('detrazioni') ? `<label class="check">Spesa detraibile<input id="pm-det" type="checkbox" ${p.detraibile ? 'checked' : ''}></label>
+      <label class="f">Per chi (detrazioni)<select id="pm-per" class="inp">${S.per.filter((x) => !x.archiviata || x.id === p.persona_id).map((x) => `<option value="${x.id}" ${x.id === p.persona_id ? 'selected' : ''}>${esc(x.nome)}</option>`).join('')}</select></label>` : ''}
+    <label class="btn dashed" style="cursor:pointer">${icon('clip', 18)}<span id="pm-fname">${p.allegato ? 'Sostituisci lo scontrino' : 'Allega scontrino (facoltativo)'}</span><input id="pm-file" type="file" accept="image/*,application/pdf" class="sr" onchange="$('#pm-fname').textContent=this.files[0]?.name||'Allega scontrino (facoltativo)'"></label>
     <div class="grid2"><button class="btn ghost" onclick="closeSheet()">Annulla</button><button class="btn fill" onclick="S.tmp.pagSave()">Salva</button></div>`);
+  catHtml();
 };
+A.pmTipo = (t) => {
+  S.tmp.pm.tipo = t; S.tmp.pm.cat = null;
+  document.querySelectorAll('#pm-tipo button').forEach((b, i) => b.classList.toggle('on', (i === 0) === (t === 'uscita')));
+  S.tmp.pmCatHtml();
+};
+A.pmCat = (id) => { S.tmp.pm.cat = id; S.tmp.pmCatHtml(); };
+A.pmMet = (id) => { S.tmp.pm.met = id; document.querySelectorAll('#pm-met .chip').forEach((c) => c.classList.toggle('on', c.dataset.id === id)); };
 A.pagAnnulla = async () => {
   if (guard()) return;
   if (!(await confirmSheet('Annullare il pagamento?', 'La scadenza tornerà tra quelle da pagare.', 'Annulla pagamento', true))) return;
@@ -2626,7 +2653,7 @@ V.mese = async () => {
     <div class="stack"><div class="between"><h2 class="h2b">Ultimi movimenti</h2><a class="small bold link" href="#/movimenti">Tutti ›</a></div>
       ${mov.length ? `<div class="card list">${mov.slice(0, 4).map(rigaMov).join('')}</div>` : '<div class="card empty">Ancora nessun movimento</div>'}</div>
     <div class="quick">
-      <a href="#/collaboratori">${i3d('🍼', 1.9)}Aiuti in casa</a><a href="#/voci">${i3d('📄', 1.9)}Voci</a><a href="#/obiettivi">${i3d('🐷', 1.9)}Obiettivi</a>
+      <a href="#/carte">${i3d('💳', 1.9)}Carte fedeltà</a><a href="#/collaboratori">${i3d('🍼', 1.9)}Aiuti in casa</a><a href="#/voci">${i3d('📄', 1.9)}Voci</a><a href="#/obiettivi">${i3d('🐷', 1.9)}Obiettivi</a>
       ${modulo('detrazioni') ? `<a href="#/detrazioni">${i3d('🧾', 1.9)}Detrazioni</a>` : ''}<a href="#/promemoria">${i3d('🛡️', 1.9)}Promemoria</a></div>
     <div class="firma"><img src="${LOGO_GL}" alt="Genius Lab"></div>
   </div>
