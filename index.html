@@ -3537,7 +3537,8 @@ V.carte = async () => {
     ${carte.length > 6 ? '<input class="inp" type="search" placeholder="Cerca un negozio…" oninput="A.carteCerca(this.value)" aria-label="Cerca un negozio">' : ''}
     ${carte.length ? `<div class="cf-grid" id="cf-grid">${carte.map(tile).join('')}</div>`
       : '<div class="card empty">💳<br>Nessuna carta.<br>Aggiungi la prima: inquadra il codice a barre della tessera e non dovrai più portarla con te.</div>'}
-    <button class="btn primary" onclick="A.carteForm()">+ Nuova carta</button></div>`;
+    <button class="btn primary" onclick="A.carteForm()">+ Nuova carta</button>
+    <label class="btn dashed" style="cursor:pointer">🖼️ Importa da una foto<input type="file" accept="image/*" class="sr" onchange="A.carteImporta(this)"></label></div>`;
 };
 A.carteCerca = (t) => {
   const k = t.trim().toLowerCase();
@@ -3592,11 +3593,12 @@ A.carteElimina = async (id) => {
   await q(sb.from('carte_fedelta').delete().eq('id', id)); A.cartaChiudi(true); toast('Carta eliminata'); render();
 };
 
-A.carteForm = (id) => {
+A.carteImporta = async (input) => { const r = await A.carteDaFoto(input); if (r) A.carteForm(null, r); };
+A.carteForm = (id, pre) => {
   if (guard()) return;
   const c = id ? byId(S.tmp.carte, id) : { icona: '🛒', colore: '#1F6F6A', formato: '' };
   S.tmp.carSel = { icona: c.icona || '🛒', colore: c.colore || '#1F6F6A' };
-  S.tmp.carFmt = c.formato || '';
+  S.tmp.carFmt = pre?.formato || c.formato || '';
   const aggFmt = () => {
     const f = S.tmp.carFmt || bcIndovina(val('car-cod').trim());
     document.querySelectorAll('#car-fmt button').forEach((b) => b.classList.toggle('on', b.dataset.f === f));
@@ -3619,6 +3621,7 @@ A.carteForm = (id) => {
       <label class="f">Codice della tessera
         <div class="row" style="gap:.5rem"><input id="car-cod" class="inp grow" inputmode="text" value="${esc(b.cod ?? c.codice ?? '')}" placeholder="Numero sotto il codice" oninput="S.tmp.carAgg()" autocomplete="off">
         <button class="btn" type="button" onclick="S.tmp.carScan()">📷 Scansiona</button></div></label>
+      <label class="btn dashed" style="cursor:pointer">🖼️ Prendi il codice da una foto<input type="file" accept="image/*" class="sr" onchange="S.tmp.carFoto(this)"></label>
       <div class="row wrap" id="car-fmt" style="gap:.35rem">${FORMATI_CARTA.map(([k, n]) => `<button class="chip" data-f="${k}" onclick="S.tmp.carFmt='${k}';S.tmp.carAgg()">${n}</button>`).join('')}</div>
       <div id="car-prev"></div>
       <label class="f">Nota (facoltativa)<input id="car-note" class="inp" value="${esc(b.note ?? c.note ?? '')}" placeholder="Es. Punti ogni 10 €, tessera di Aurora"></label>
@@ -3633,10 +3636,66 @@ A.carteForm = (id) => {
     if (r) { b.cod = r; S.tmp.carFmt = S.tmp.scanFmt || ''; }
     disegna(b);
   };
-  disegna({});
+  S.tmp.carFoto = async (input) => {
+    const b = { nome: val('car-nome'), note: val('car-note'), cod: val('car-cod') };
+    const r = await A.carteDaFoto(input);
+    if (r) { b.cod = r.codice; S.tmp.carFmt = r.formato || ''; }
+    disegna(b);
+  };
+  disegna(pre ? { cod: pre.codice } : {});
 };
 A.carteColore = (col) => {
   document.querySelectorAll('#st-col button').forEach((b) => b.classList.toggle('on', b.getAttribute('aria-label') === 'Colore ' + col));
+};
+
+/* ---------------- importa da foto ---------------- */
+const FMT_ZX = { EAN_13: 'ean13', UPC_A: 'ean13', EAN_8: 'ean8', CODE_128: 'code128', QR_CODE: 'qr' };
+async function immagineDa(file, lato) { // foto ridimensionata (le foto del telefono sono enormi) e raddrizzata
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = url; });
+    const k = Math.min(1, lato / Math.max(img.naturalWidth, img.naturalHeight));
+    const cv = document.createElement('canvas'); cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
+    const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(img, 0, 0, cv.width, cv.height);
+    return cv;
+  } finally { URL.revokeObjectURL(url); }
+}
+async function leggiCodiceDaFoto(file) {
+  for (const lato of [1600, 900, 2400]) {
+    const cv = await immagineDa(file, lato);
+    try {
+      if ('BarcodeDetector' in window) {
+        const det = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'qr_code'] });
+        const r = await det.detect(cv);
+        if (r.length) return { codice: r[0].rawValue, formato: { ean_13: 'ean13', upc_a: 'ean13', ean_8: 'ean8', code_128: 'code128', qr_code: 'qr' }[r[0].format] || '' };
+      }
+    } catch (e) { /* provo con ZXing */ }
+    try {
+      await loadScript(LIBS.zxing);
+      const hints = new Map(); hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
+      const rd = new ZXing.MultiFormatReader(); rd.setHints(hints);
+      const ls = new ZXing.HTMLCanvasElementLuminanceSource(cv);
+      const bm = new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(ls));
+      const r = rd.decode(bm);
+      return { codice: r.getText(), formato: FMT_ZX[ZXing.BarcodeFormat[r.getBarcodeFormat()]] || '' };
+    } catch (e) { /* non trovato a questa misura */ }
+  }
+  /* ultima possibilità: leggo i numeri stampati sotto il codice */
+  try {
+    const t = await leggiTesto(file);
+    const num = (t.replace(/[Oo]/g, '0').match(/\d[\d ]{6,24}\d/g) || []).map((x) => x.replace(/ /g, '')).filter((x) => x.length >= 8).sort((a, b) => b.length - a.length)[0];
+    if (num) return { codice: num, formato: '', daTesto: true };
+  } catch (e) { /* */ }
+  return null;
+}
+A.carteDaFoto = async (input) => {
+  const file = input.files?.[0]; input.value = '';
+  if (!file) return null;
+  toast('Cerco il codice nella foto…');
+  const r = await leggiCodiceDaFoto(file);
+  if (!r) { toast('Non trovo il codice. Prova una foto più vicina, dritta e ben illuminata, oppure scrivi il numero', true); return null; }
+  toast(r.daTesto ? 'Ho letto i numeri: controlla che siano giusti' : 'Codice trovato');
+  return r;
 };
 
 boot();
