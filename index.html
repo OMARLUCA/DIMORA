@@ -427,6 +427,23 @@ html[data-theme="scuro"] .c-ko{color:#FF8A80} html[data-theme="scuro"] .c-ok{col
 .car-prev-in{background:#fff;border:1px solid var(--line2);border-radius:14px;padding:.7rem}
 .car-prev-in .bc{display:block;width:100%;height:4.5rem}
 @media (prefers-reduced-motion:reduce){.carta-bg,.cf{animation:none;transition:none}}
+/* carte: stile "logo sul fondo colorato" */
+.cf-grid{gap:.75rem}
+.cf{aspect-ratio:1.55;align-items:center;justify-content:center;text-align:center;padding:.6rem;box-shadow:none;border-radius:22px}
+.cf::after{display:none}
+.cf.chiara{box-shadow:0 0 0 1.5px var(--line) inset}
+.cf-word{font-weight:800;letter-spacing:-.02em;line-height:1.05;overflow-wrap:anywhere}
+.cf-logo{max-width:82%;max-height:62%;object-fit:contain}
+.cf-div{display:flex;align-items:center;gap:.8rem;color:var(--muted);font-weight:600;margin:.4rem 0}
+.cf-div::before,.cf-div::after{content:"";flex:1;height:1px;background:var(--line)}
+.cf-cerca{border-radius:999px}
+.carta-head{justify-content:center;min-height:6.5rem}
+.carta-head .cf-word{font-size:2rem}
+.carta-head .cf-logo{max-height:4.5rem}
+.car-logo-prev{width:4.2rem;height:3rem;border-radius:10px;border:1px dashed var(--line);display:grid;place-items:center;overflow:hidden;background:#fff}
+.car-logo-prev img{width:100%;height:100%;object-fit:contain}
+.imp-r{display:flex;gap:.6rem;align-items:center}
+.imp-r img{width:4.6rem;height:3.2rem;object-fit:cover;border-radius:8px;background:#eee}
 
 </style>
 </head>
@@ -3524,25 +3541,36 @@ function inchiostro(hex) {
 }
 const cacheCarte = (k, v) => { try { if (v) localStorage.setItem('dimora-carte-' + k, JSON.stringify(v)); else return JSON.parse(localStorage.getItem('dimora-carte-' + k) || 'null'); } catch (e) { return null; } };
 
+const chiara = (hex) => { const h = (hex || '#000').replace('#', ''); return (0.299 * parseInt(h.slice(0, 2), 16) + 0.587 * parseInt(h.slice(2, 4), 16) + 0.114 * parseInt(h.slice(4, 6), 16)) > 232; };
+/* il "logo" della carta: l'immagine che hai caricato, altrimenti il nome in grande */
+function marchio(c, grande) {
+  if (c.logo) return `<img class="cf-logo" src="${c.logo}" alt="${esc(c.nome)}">`;
+  const n = c.nome.length, sz = grande ? (n <= 9 ? 1.9 : n <= 16 ? 1.5 : 1.2) : (n <= 8 ? 1.55 : n <= 14 ? 1.2 : 1);
+  return `<span class="cf-word" style="font-size:${sz}rem">${esc(c.nome)}</span>`;
+}
 V.carte = async () => {
   let carte, offline = false;
   try { carte = await q(sb.from('carte_fedelta').select('*').eq('casa_id', S.casaId).order('nome')); cacheCarte(S.casaId, carte); }
   catch (e) { carte = cacheCarte(S.casaId) || []; offline = true; }
+  carte.sort((x, y) => x.nome.localeCompare(y.nome, 'it', { sensitivity: 'base' }));
   S.tmp.carte = carte;
-  const sfondo = (c) => `background:linear-gradient(135deg,${c.colore || '#1F6F6A'},color-mix(in srgb,${c.colore || '#1F6F6A'} 62%,#000));color:${inchiostro(c.colore)}`;
-  const tile = (c) => `<button class="cf" style="${sfondo(c)}" data-n="${esc(c.nome.toLowerCase())}" onclick="A.carta('${c.id}')" aria-label="Apri carta ${esc(c.nome)}">
-      <span class="cf-ico">${i3d(c.icona || '🛒', 2)}</span><span class="cf-nome">${esc(c.nome)}</span></button>`;
-  return `${topbar('Carte fedeltà', 'mese', carte.length ? `${carte.length} ${carte.length === 1 ? 'carta' : 'carte'}${offline ? ' · senza connessione' : ''}` : 'Tutte le tessere in un posto solo')}
-  <div class="stack-l" style="margin-top:.75rem">
-    ${carte.length > 6 ? '<input class="inp" type="search" placeholder="Cerca un negozio…" oninput="A.carteCerca(this.value)" aria-label="Cerca un negozio">' : ''}
-    ${carte.length ? `<div class="cf-grid" id="cf-grid">${carte.map(tile).join('')}</div>`
-      : '<div class="card empty">💳<br>Nessuna carta.<br>Aggiungi la prima: inquadra il codice a barre della tessera e non dovrai più portarla con te.</div>'}
+  const tile = (c) => `<button class="cf ${chiara(c.colore) ? 'chiara' : ''}" style="background:${c.colore || '#1F6F6A'};color:${inchiostro(c.colore)}" data-n="${esc(c.nome.toLowerCase())}" onclick="A.carta('${c.id}')" aria-label="Apri carta ${esc(c.nome)}">${marchio(c)}</button>`;
+  const pref = carte.filter((c) => c.preferita), altre = carte.filter((c) => !c.preferita);
+  const div = (t) => `<div class="cf-div"><span>${t}</span></div>`;
+  return `${topbar('Carte fedeltà', 'mese', offline ? 'Senza connessione' : '')}
+  <div class="stack-l" style="margin-top:.5rem" id="cf-tutto">
+    ${carte.length > 5 ? '<input class="inp cf-cerca" type="search" placeholder="Cerca" oninput="A.carteCerca(this.value)" aria-label="Cerca un negozio">' : ''}
+    ${carte.length ? `<div class="between"><h2 class="h2b">${carte.length} ${carte.length === 1 ? 'carta' : 'carte'}</h2><button class="small bold link" style="background:none;border:0" onclick="A.carteForm()">+ Nuova</button></div>
+      ${pref.length ? `<div class="cf-grid cf-sez">${pref.map(tile).join('')}</div>${altre.length ? div('Ordine alfabetico') : ''}` : ''}
+      ${altre.length ? `<div class="cf-grid cf-sez">${altre.map(tile).join('')}</div>` : ''}`
+      : '<div class="card empty">💳<br>Nessuna carta.<br>Aggiungi la prima: inquadra il codice a barre della tessera, oppure importalo da una foto.</div>'}
     <button class="btn primary" onclick="A.carteForm()">+ Nuova carta</button>
-    <label class="btn dashed" style="cursor:pointer">🖼️ Importa da una foto<input type="file" accept="image/*" class="sr" onchange="A.carteImporta(this)"></label></div>`;
+    <label class="btn dashed" style="cursor:pointer">🖼️ Importa da foto (anche tante insieme)<input type="file" accept="image/*" multiple class="sr" onchange="A.carteImporta(this)"></label></div>`;
 };
 A.carteCerca = (t) => {
   const k = t.trim().toLowerCase();
-  document.querySelectorAll('#cf-grid .cf').forEach((b) => { b.style.display = !k || b.dataset.n.includes(k) ? '' : 'none'; });
+  document.querySelectorAll('#cf-tutto .cf').forEach((b) => { b.style.display = !k || b.dataset.n.includes(k) ? '' : 'none'; });
+  document.querySelectorAll('#cf-tutto .cf-div').forEach((d) => { d.style.display = k ? 'none' : ''; });
 };
 
 /* la carta aperta: codice grande su fondo bianco, scorri giù per chiudere */
@@ -3559,7 +3587,7 @@ A.carta = async (id) => {
         <div class="grow"></div>
         <button class="carta-x" style="color:${ink}" onclick="A.cartaMenu('${c.id}')" aria-label="Altro">⋯</button></div>
       <div class="carta-card ${qr ? 'qr' : ''}">
-        <div class="carta-head" style="background:${col};color:${ink}">${i3d(c.icona || '🛒', 2.4)}<span class="bold">${esc(c.nome)}</span></div>
+        <div class="carta-head ${c.logo ? 'conlogo' : ''}" style="background:${col};color:${ink}">${marchio(c, true)}</div>
         <div class="carta-cod">${bcSvg(c.codice, c.formato)}<div class="carta-num">${esc(bcNormalizza(c.codice, c.formato).codice)}</div></div>
       </div>
       ${c.note ? `<div class="carta-note">${esc(c.note)}</div>` : ''}
@@ -3583,9 +3611,15 @@ A.cartaChiudi = (subito) => {
 A.cartaMenu = (id) => {
   const c = byId(S.tmp.carte, id);
   sheet(`<h2>${esc(c.nome)}</h2>
+    <button class="btn" onclick="closeSheet();A.cartaPref('${id}')">${c.preferita ? '★ Togli dai preferiti' : '☆ Metti tra i preferiti'}</button>
     <button class="btn" onclick="closeSheet();A.cartaChiudi(true);A.carteForm('${id}')">Modifica</button>
     <button class="btn danger" onclick="closeSheet();A.carteElimina('${id}')">Elimina</button>
     <button class="btn ghost" onclick="closeSheet()">Chiudi</button>`);
+};
+A.cartaPref = async (id) => {
+  if (guard()) return; const c = byId(S.tmp.carte, id);
+  await q(sb.from('carte_fedelta').update({ preferita: !c.preferita }).eq('id', id));
+  A.cartaChiudi(true); toast(c.preferita ? 'Tolta dai preferiti' : 'Messa tra i preferiti'); render();
 };
 A.carteElimina = async (id) => {
   if (guard()) return;
@@ -3593,12 +3627,44 @@ A.carteElimina = async (id) => {
   await q(sb.from('carte_fedelta').delete().eq('id', id)); A.cartaChiudi(true); toast('Carta eliminata'); render();
 };
 
-A.carteImporta = async (input) => { const r = await A.carteDaFoto(input); if (r) A.carteForm(null, r); };
+A.carteImporta = async (input) => {
+  const files = [...(input.files || [])]; input.value = '';
+  if (!files.length) return;
+  if (files.length === 1) { const r = await A.carteDaFoto({ files, value: '' }); if (r) A.carteForm(null, r); return; }
+  const righe = [];
+  for (let i = 0; i < files.length; i++) {
+    toast(`Leggo la foto ${i + 1} di ${files.length}…`);
+    let r = null; try { r = await leggiCodiceDaFoto(files[i]); } catch (e) { /* */ }
+    let thumb = ''; try { thumb = (await immagineDa(files[i], 200)).toDataURL('image/jpeg', 0.6); } catch (e) { /* */ }
+    righe.push({ thumb, codice: r?.codice || '', formato: r?.formato || '', trovato: !!r });
+  }
+  S.tmp.imp = righe;
+  const riga = (r, i) => `<div class="imp-r"><img src="${r.thumb}" alt=""><div class="grow stack" style="gap:.3rem">
+      <input class="inp" id="imp-n${i}" placeholder="Nome del negozio" autocomplete="off">
+      <input class="inp" id="imp-c${i}" value="${esc(r.codice)}" placeholder="${r.trovato ? '' : 'Codice non trovato: scrivilo qui, o lascia vuoto per saltarla'}" autocomplete="off"></div></div>`;
+  sheet(`<h2>Controlla le ${righe.length} carte</h2><div class="small muted">Scrivi il nome di ogni negozio. Le metto io in ordine alfabetico. Lascia il codice vuoto per saltare una foto.</div>
+    ${righe.map(riga).join('')}
+    <div class="grid2"><button class="btn ghost" onclick="closeSheet()">Annulla</button><button class="btn fill" onclick="A.carteImportaSalva()">Salva tutte</button></div>`);
+};
+A.carteImportaSalva = async () => {
+  if (guard()) return;
+  const rows = [];
+  S.tmp.imp.forEach((r, i) => {
+    const codice = val('imp-c' + i).trim(), nome = val('imp-n' + i).trim();
+    if (!codice) return;
+    const f = codice === r.codice && r.formato ? r.formato : bcIndovina(codice);
+    rows.push({ casa_id: S.casaId, nome: nome || 'Carta ' + (rows.length + 1), codice, formato: f, colore: PALETTE[rows.length % PALETTE.length], icona: '🛒' });
+  });
+  if (!rows.length) return toast('Nessuna carta da salvare', true);
+  await q(sb.from('carte_fedelta').insert(rows));
+  closeSheet(); toast(`${rows.length} carte aggiunte`); render();
+};
 A.carteForm = (id, pre) => {
   if (guard()) return;
   const c = id ? byId(S.tmp.carte, id) : { icona: '🛒', colore: '#1F6F6A', formato: '' };
   S.tmp.carSel = { icona: c.icona || '🛒', colore: c.colore || '#1F6F6A' };
   S.tmp.carFmt = pre?.formato || c.formato || '';
+  S.tmp.carLogo = c.logo || null;
   const aggFmt = () => {
     const f = S.tmp.carFmt || bcIndovina(val('car-cod').trim());
     document.querySelectorAll('#car-fmt button').forEach((b) => b.classList.toggle('on', b.dataset.f === f));
@@ -3610,14 +3676,14 @@ A.carteForm = (id, pre) => {
     const nome = val('car-nome').trim(), codice = val('car-cod').trim();
     if (!nome || !codice) return toast('Servono il nome del negozio e il codice', true);
     const f = S.tmp.carFmt || bcIndovina(codice);
-    const row = { casa_id: S.casaId, nome, codice, formato: f, note: val('car-note').trim() || null, ...S.tmp.carSel };
+    const row = { casa_id: S.casaId, nome, codice, formato: f, note: val('car-note').trim() || null, icona: S.tmp.carSel.icona, colore: S.tmp.carSel.colore, logo: S.tmp.carLogo || null };
     if (id) await q(sb.from('carte_fedelta').update(row).eq('id', id)); else await q(sb.from('carte_fedelta').insert(row));
     closeSheet(); toast('Carta salvata'); render();
   };
   const disegna = (b) => {
     sheet(`<h2>${id ? 'Modifica carta' : 'Nuova carta'}</h2>
       <label class="f">Negozio<input id="car-nome" class="inp" value="${esc(b.nome ?? c.nome ?? '')}" placeholder="Es. Esselunga" autocomplete="off"></label>
-      ${id ? '' : `<div class="row wrap" style="gap:.35rem">${NEGOZI_COMUNI.map(([n, col]) => `<button class="chip" onclick="$('#car-nome').value='${n}';S.tmp.carSel.colore='${col}';A.carteColore('${col}')">${n}</button>`).join('')}</div>`}
+      ${id ? '' : `<div class="row wrap" style="gap:.35rem">${NEGOZI_COMUNI.map(([n, col]) => `<button class="chip" onclick="$('#car-nome').value='${n}';S.tmp.carCol('${col}')">${n}</button>`).join('')}</div>`}
       <label class="f">Codice della tessera
         <div class="row" style="gap:.5rem"><input id="car-cod" class="inp grow" inputmode="text" value="${esc(b.cod ?? c.codice ?? '')}" placeholder="Numero sotto il codice" oninput="S.tmp.carAgg()" autocomplete="off">
         <button class="btn" type="button" onclick="S.tmp.carScan()">📷 Scansiona</button></div></label>
@@ -3625,11 +3691,34 @@ A.carteForm = (id, pre) => {
       <div class="row wrap" id="car-fmt" style="gap:.35rem">${FORMATI_CARTA.map(([k, n]) => `<button class="chip" data-f="${k}" onclick="S.tmp.carFmt='${k}';S.tmp.carAgg()">${n}</button>`).join('')}</div>
       <div id="car-prev"></div>
       <label class="f">Nota (facoltativa)<input id="car-note" class="inp" value="${esc(b.note ?? c.note ?? '')}" placeholder="Es. Punti ogni 10 €, tessera di Aurora"></label>
-      ${sceltaStile('carSel')}
+      <div class="stack" style="gap:.4rem"><span class="small muted">Logo (facoltativo): una foto o uno screenshot del logo del negozio</span>
+        <div class="row" style="gap:.6rem;align-items:center"><div id="car-logo" class="car-logo-prev"></div>
+        <label class="btn" style="cursor:pointer">Scegli immagine<input type="file" accept="image/*" class="sr" onchange="S.tmp.carLogoSet(this)"></label>
+        <button class="btn ghost" type="button" onclick="S.tmp.carLogo=null;S.tmp.carLogoAgg()">Togli</button></div></div>
+      <div class="stack" style="gap:.4rem"><span class="small muted">Colore della carta</span>
+        <div class="row wrap" id="car-col" style="gap:.5rem">${PALETTE.concat(['#000000', '#FFFFFF']).map((k) => `<button type="button" class="swatch" data-c="${k}" style="background:${k}" aria-label="Colore ${k}" onclick="S.tmp.carCol('${k}')"></button>`).join('')}<input type="color" id="car-colx" value="${S.tmp.carSel.colore}" aria-label="Colore a scelta" oninput="S.tmp.carCol(this.value)" style="width:2.2rem;height:2.2rem;border:0;padding:0;background:none"></div></div>
       <div class="grid2"><button class="btn ghost" onclick="closeSheet()">Annulla</button><button class="btn fill" onclick="S.tmp.carSave()">Salva</button></div>`);
-    S.tmp.carAgg();
+    S.tmp.carAgg(); S.tmp.carLogoAgg(); S.tmp.carCol(S.tmp.carSel.colore);
   };
   /* la scansione apre una sua tendina: tengo i dati scritti e riapro il modulo */
+  S.tmp.carCol = (k) => {
+    S.tmp.carSel.colore = k;
+    document.querySelectorAll('#car-col .swatch').forEach((b) => b.classList.toggle('on', b.dataset.c.toLowerCase() === k.toLowerCase()));
+    const x = $('#car-colx'); if (x && /^#[0-9a-f]{6}$/i.test(k)) x.value = k;
+  };
+  S.tmp.carLogoAgg = () => { const d = $('#car-logo'); if (d) d.innerHTML = S.tmp.carLogo ? `<img src="${S.tmp.carLogo}" alt="Logo">` : '<span class="tiny muted">nessuno</span>'; };
+  S.tmp.carLogoSet = async (input) => {
+    const f = input.files?.[0]; input.value = ''; if (!f) return;
+    const nome = val('car-nome'), note = val('car-note'), cod = val('car-cod');
+    try {
+      const cv = await immagineDa(f, 360); /* piccolo: resta leggero nel database */
+      S.tmp.carLogo = cv.toDataURL('image/webp', 0.85);
+      const px = cv.getContext('2d').getImageData(2, 2, 1, 1).data; /* il colore dello sfondo del logo diventa il colore della carta */
+      const hex = '#' + [px[0], px[1], px[2]].map((v) => v.toString(16).padStart(2, '0')).join('');
+      S.tmp.carSel.colore = hex;
+    } catch (e) { toast('Non riesco a leggere questa immagine', true); }
+    disegna({ nome, note, cod });
+  };
   S.tmp.carScan = async () => {
     const b = { nome: val('car-nome'), note: val('car-note'), cod: val('car-cod') };
     const r = await scansiona();
