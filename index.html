@@ -3635,14 +3635,15 @@ A.carteImporta = async (input) => {
   for (let i = 0; i < files.length; i++) {
     toast(`Leggo la foto ${i + 1} di ${files.length}…`);
     let r = null; try { r = await leggiCodiceDaFoto(files[i]); } catch (e) { /* */ }
+    const h = r ? await intestazioneDaFoto(files[i]) : null;
     let thumb = ''; try { thumb = (await immagineDa(files[i], 200)).toDataURL('image/jpeg', 0.6); } catch (e) { /* */ }
-    righe.push({ thumb, codice: r?.codice || '', formato: r?.formato || '', trovato: !!r });
+    righe.push({ thumb, codice: r?.codice || '', formato: r?.formato || '', trovato: !!r, nome: h?.nome || '', colore: h?.colore || '' });
   }
   S.tmp.imp = righe;
   const riga = (r, i) => `<div class="imp-r"><img src="${r.thumb}" alt=""><div class="grow stack" style="gap:.3rem">
-      <input class="inp" id="imp-n${i}" placeholder="Nome del negozio" autocomplete="off">
+      <input class="inp" id="imp-n${i}" value="${esc(r.nome)}" placeholder="Nome del negozio" autocomplete="off">
       <input class="inp" id="imp-c${i}" value="${esc(r.codice)}" placeholder="${r.trovato ? '' : 'Codice non trovato: scrivilo qui, o lascia vuoto per saltarla'}" autocomplete="off"></div></div>`;
-  sheet(`<h2>Controlla le ${righe.length} carte</h2><div class="small muted">Scrivi il nome di ogni negozio. Le metto io in ordine alfabetico. Lascia il codice vuoto per saltare una foto.</div>
+  sheet(`<h2>Controlla le ${righe.length} carte</h2><div class="small muted">Il nome lo leggo dalla banda colorata, se c'è: controllalo e correggilo se serve. Le metto io in ordine alfabetico. Lascia il codice vuoto per saltare una foto.</div>
     ${righe.map(riga).join('')}
     <div class="grid2"><button class="btn ghost" onclick="closeSheet()">Annulla</button><button class="btn fill" onclick="A.carteImportaSalva()">Salva tutte</button></div>`);
 };
@@ -3653,7 +3654,7 @@ A.carteImportaSalva = async () => {
     const codice = val('imp-c' + i).trim(), nome = val('imp-n' + i).trim();
     if (!codice) return;
     const f = codice === r.codice && r.formato ? r.formato : bcIndovina(codice);
-    rows.push({ casa_id: S.casaId, nome: nome || 'Carta ' + (rows.length + 1), codice, formato: f, colore: PALETTE[rows.length % PALETTE.length], icona: '🛒' });
+    rows.push({ casa_id: S.casaId, nome: nome || 'Carta ' + (rows.length + 1), codice, formato: f, colore: r.colore || PALETTE[rows.length % PALETTE.length], icona: '🛒' });
   });
   if (!rows.length) return toast('Nessuna carta da salvare', true);
   await q(sb.from('carte_fedelta').insert(rows));
@@ -3665,6 +3666,7 @@ A.carteForm = (id, pre) => {
   S.tmp.carSel = { icona: c.icona || '🛒', colore: c.colore || '#1F6F6A' };
   S.tmp.carFmt = pre?.formato || c.formato || '';
   S.tmp.carLogo = c.logo || null;
+  if (pre?.colore) S.tmp.carSel.colore = pre.colore;
   const aggFmt = () => {
     const f = S.tmp.carFmt || bcIndovina(val('car-cod').trim());
     document.querySelectorAll('#car-fmt button').forEach((b) => b.classList.toggle('on', b.dataset.f === f));
@@ -3731,7 +3733,7 @@ A.carteForm = (id, pre) => {
     if (r) { b.cod = r.codice; S.tmp.carFmt = r.formato || ''; }
     disegna(b);
   };
-  disegna(pre ? { cod: pre.codice } : {});
+  disegna(pre ? { cod: pre.codice, nome: pre.nome } : {});
 };
 A.carteColore = (col) => {
   document.querySelectorAll('#st-col button').forEach((b) => b.classList.toggle('on', b.getAttribute('aria-label') === 'Colore ' + col));
@@ -3777,6 +3779,57 @@ async function leggiCodiceDaFoto(file) {
   } catch (e) { /* */ }
   return null;
 }
+/* nel testo della banda colorata (come negli screenshot di altre app) c'è il nome del negozio: lo cerco e prendo anche il colore */
+async function bandaDaFoto(file) {
+  const cv = await immagineDa(file, 2200), W = cv.width, H = cv.height, cx = cv.getContext('2d');
+  const xs = []; for (let x = Math.round(W * .25); x <= Math.round(W * .75); x += Math.max(2, Math.round(W / 120))) xs.push(x);
+  const rigaCol = (y) => { /* colore dominante della riga, se non è bianco/grigio chiaro */
+    const d = cx.getImageData(0, y, W, 1).data, mappa = new Map();
+    xs.forEach((x) => { const i = x * 4, k = (d[i] >> 4) + ',' + (d[i + 1] >> 4) + ',' + (d[i + 2] >> 4); const e = mappa.get(k) || { n: 0, r: d[i], g: d[i + 1], b: d[i + 2] }; e.n++; mappa.set(k, e); });
+    const top = [...mappa.values()].sort((a, b) => b.n - a.n)[0];
+    if (!top || top.n < xs.length * .4) return null;
+    return (0.299 * top.r + 0.587 * top.g + 0.114 * top.b) > 225 ? null : top;
+  };
+  let run = null, best = null, buchi = 0;
+  const chiudi = () => { if (run && run.y1 - run.y0 > H * .02 && !best) best = run; run = null; buchi = 0; };
+  for (let y = 0; y < H && !best; y++) {
+    const c = rigaCol(y), simile = c && run && Math.abs(c.r - run.c.r) + Math.abs(c.g - run.c.g) + Math.abs(c.b - run.c.b) < 40;
+    if (simile) { run.y1 = y; buchi = 0; }
+    else if (run && ++buchi <= 6) continue; /* qualche riga di testo non ferma la banda */
+    else { chiudi(); if (c) run = { c, y0: y, y1: y }; }
+  }
+  chiudi();
+  if (!best) return null;
+  const { r, g, b } = best.c, hh = best.y1 - best.y0;
+  /* da sinistra a destra: dove finisce la banda sulla riga di mezzo */
+  const ym = Math.round(best.y0 + hh * .06), d = cx.getImageData(0, ym, W, 1).data;
+  const vic = (x) => Math.abs(d[x * 4] - r) + Math.abs(d[x * 4 + 1] - g) + Math.abs(d[x * 4 + 2] - b) < 60;
+  let x0 = Math.round(W / 2), x1 = x0; while (x0 > 0 && vic(x0 - 1)) x0--; while (x1 < W - 1 && vic(x1 + 1)) x1++;
+  const w = x1 - x0 + 1; if (w < W * .4) return null;
+  /* ritaglio la banda e la rendo "testo nero su bianco" per la lettura */
+  const k = 3, out = document.createElement('canvas'); out.width = w * k; out.height = hh * k;
+  const ox = out.getContext('2d'); ox.drawImage(cv, x0, best.y0, w, hh, 0, 0, out.width, out.height);
+  const im = ox.getImageData(0, 0, out.width, out.height), p = im.data;
+  const scuro = (0.299 * r + 0.587 * g + 0.114 * b) < 160; /* testo chiaro su fondo scuro, o il contrario */
+  for (let i = 0; i < p.length; i += 4) { const l = 0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2]; const v = (scuro ? l > 200 : l < 90) ? 0 : 255; p[i] = p[i + 1] = p[i + 2] = v; p[i + 3] = 255; }
+  ox.putImageData(im, 0, 0);
+  const hex = '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('');
+  return { canvas: out, colore: hex };
+}
+function pulisciNome(t) {
+  let n = (t || '').split('\n').map((x) => x.trim()).filter(Boolean)[0] || '';
+  n = n.split(/\b(?:dettagli|details|detalles|dettaglio)\b/i)[0];
+  n = n.replace(/[|_~\[\]{}<>]+/g, ' ').replace(/\s+/g, ' ').replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}.)]+$/gu, '').trim();
+  return n.length >= 2 ? n : '';
+}
+async function intestazioneDaFoto(file) {
+  try {
+    const b = await bandaDaFoto(file); if (!b) return null;
+    await loadScript(LIBS.tesseract);
+    const r = await Tesseract.recognize(b.canvas, 'ita');
+    return { nome: pulisciNome(r.data.text), colore: b.colore };
+  } catch (e) { return null; }
+}
 A.carteDaFoto = async (input) => {
   const file = input.files?.[0]; input.value = '';
   if (!file) return null;
@@ -3784,6 +3837,7 @@ A.carteDaFoto = async (input) => {
   const r = await leggiCodiceDaFoto(file);
   if (!r) { toast('Non trovo il codice. Prova una foto più vicina, dritta e ben illuminata, oppure scrivi il numero', true); return null; }
   toast(r.daTesto ? 'Ho letto i numeri: controlla che siano giusti' : 'Codice trovato');
+  const h = await intestazioneDaFoto(file); if (h) { r.nome = h.nome; r.colore = h.colore; }
   return r;
 };
 
