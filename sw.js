@@ -1,5 +1,5 @@
 // Service worker dell'app Dimora: fa funzionare l'app anche senza connessione
-const VERSIONE = 'dimora-v18';
+const VERSIONE = 'dimora-v19';
 const BASE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
