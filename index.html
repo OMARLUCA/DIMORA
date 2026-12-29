@@ -530,8 +530,8 @@ const checked = (id) => !!document.getElementById(id)?.checked;
 const sum = (arr, f) => arr.reduce((a, x) => a + (Number(f(x)) || 0), 0);
 const byId = (arr, id) => arr.find((x) => x.id === id);
 const metName = (id) => byId(S.met, id)?.nome || '';
-const FREQ = { mensile: 'Mensile', bimestrale: 'Bimestrale', trimestrale: 'Trimestrale', quadrimestrale: 'Quadrimestrale', semestrale: 'Semestrale', annuale: 'Annuale', una_tantum: 'Una tantum' };
-const FREQ_N = { mensile: 12, bimestrale: 6, trimestrale: 4, quadrimestrale: 3, semestrale: 2, annuale: 1, una_tantum: 0 };
+const FREQ = { giornaliera: 'Ogni giorno', settimanale: 'Ogni settimana', mensile: 'Mensile', bimestrale: 'Bimestrale', trimestrale: 'Trimestrale', quadrimestrale: 'Quadrimestrale', semestrale: 'Semestrale', annuale: 'Annuale', una_tantum: 'Una tantum' };
+const FREQ_N = { giornaliera: 365, settimanale: 52, mensile: 12, bimestrale: 6, trimestrale: 4, quadrimestrale: 3, semestrale: 2, annuale: 1, una_tantum: 0 };
 const UNITA = ['pezzi', 'pacchi', 'confezioni', 'bottiglie', 'lattine', 'grammi', 'kg', 'litri', 'ml'];
 const DISCRETE = ['pezzi', 'pacchi', 'confezioni', 'bottiglie', 'lattine'];
 const TIPI_DET = { farmaci: 'Farmaci', visite: 'Visite e prestazioni', dentista: 'Dentista', veterinario: 'Veterinario', scuola: 'Scuola', sport: 'Sport dei figli', altro: 'Altro' };
@@ -991,7 +991,7 @@ A.nuovaCasa = async () => {
   const nome = await askSheet('Nuova casa', { label: 'Nome', placeholder: 'Es. Casa al mare' });
   if (!nome) return;
   const id = await q(sb.rpc('crea_casa', { p_nome: nome }));
-  await caricaCase(); await cambiaCasa(id); go('benvenuto');
+  await caricaCase(); await cambiaCasa(id); go('mese');
 };
 async function caricaCasa() {
   const id = S.casaId;
@@ -1308,18 +1308,19 @@ A.pagAnnulla = async () => {
 
 /* ---------------- aggiungi / spesa veloce ---------------- */
 V.aggiungi = async () => {
-  S.tmp.sv = { tipo: 'uscita', cat: null, met: null };
+  S.tmp.sv = { tipo: 'uscita', cat: null, met: null, rip: '' };
   S.tmp.after = () => A.svTipo('uscita');
   return `${topbar('Aggiungi', 'mese')}
   <div class="stack-l" style="margin-top:.75rem">
     <div class="card pad stack">
       <div class="seg" id="sv-tipo"><button class="on" onclick="A.svTipo('uscita')">Spesa veloce</button><button onclick="A.svTipo('entrata')">Entrata veloce</button></div>
-      <div class="small muted" id="sv-hint">Per una spesa che capita una volta sola: idraulico, regalo, riparazione.</div>
+      <div class="small muted" id="sv-hint">Scrivi importo e categoria. Se si ripete (bolletta, abbonamento, rata) scegli ogni quanto.</div>
       <label class="f">Importo<input id="sv-imp" class="inp money" inputmode="decimal" placeholder="0,00"></label>
       <label class="f">Cosa<input id="sv-desc" class="inp" placeholder="Es. idraulico"></label>
       <div class="stack"><span class="small muted">Categoria</span><div id="sv-cat"></div></div>
       <div class="stack"><span class="small muted">Pagato con</span><div class="chips" id="sv-met">${S.met.filter((m) => !m.archiviato).map((m) => `<button class="chip" data-id="${m.id}" onclick="A.svPick('met','${m.id}')">${esc(m.nome)}</button>`).join('')}</div></div>
-      <label class="f">Data<input id="sv-data" class="inp" type="date" value="${today()}"></label>
+      <label class="f">Data<input id="sv-data" class="inp" type="date" value="${today()}" onchange="svRip()"></label>
+      <div class="stack"><span class="small muted">Si ripete?</span><div class="chips" id="sv-rip">${SV_RIP.map(([k, l]) => `<button class="chip ${k === '' ? 'on' : ''}" data-id="${k}" onclick="A.svRip('${k}')">${l}</button>`).join('')}</div><div class="tiny muted" id="sv-rip-i"></div></div>
       <label class="btn dashed" style="cursor:pointer">${icon('clip', 18)}<span id="sv-fname">Allega scontrino (facoltativo)</span><input id="sv-file" type="file" accept="image/*,application/pdf" class="sr" onchange="$('#sv-fname').textContent=this.files[0]?.name||'Allega scontrino'"></label>
       <button class="btn primary" onclick="A.svSalva()">Salva</button>
     </div>
@@ -1332,20 +1333,39 @@ V.aggiungi = async () => {
 A.svTipo = (t) => {
   S.tmp.sv.tipo = t; S.tmp.sv.cat = null;
   document.querySelectorAll('#sv-tipo button').forEach((b, i) => b.classList.toggle('on', (i === 0) === (t === 'uscita')));
-  $('#sv-hint').textContent = t === 'uscita' ? 'Per una spesa che capita una volta sola: idraulico, regalo, riparazione.' : 'Per un incasso occasionale: rimborso, vendita, regalo.';
+  $('#sv-hint').textContent = t === 'uscita' ? 'Scrivi importo e categoria. Se si ripete (bolletta, abbonamento, rata) scegli ogni quanto.' : 'Scrivi importo e categoria. Se si ripete (stipendio, affitto) scegli ogni quanto.';
   svCategorie();
 };
 function svCategorie() { $('#sv-cat').innerHTML = chipCategorie(S.tmp.sv.tipo, S.tmp.sv.cat, 'A.svCat'); }
 A.svCat = (id) => { S.tmp.sv.cat = id; svCategorie(); };
+const SV_RIP = [['', 'Una volta'], ['giornaliera', 'Ogni giorno'], ['settimanale', 'Ogni settimana'], ['mensile', 'Ogni mese'], ['bimestrale', 'Ogni 2 mesi'], ['trimestrale', 'Ogni 3 mesi'], ['semestrale', 'Ogni 6 mesi'], ['annuale', 'Ogni anno']];
+const FREQ_MESI = { mensile: 1, bimestrale: 2, trimestrale: 3, quadrimestrale: 4, semestrale: 6, annuale: 12 };
+function dopoPeriodo(d, f) { return f === 'giornaliera' ? addDays(d, 1) : f === 'settimanale' ? addDays(d, 7) : addMonths(d, FREQ_MESI[f] || 1); }
+function svRip() {
+  const f = S.tmp.sv.rip, d = val('sv-data') || today(), el = $('#sv-rip-i'); if (!el) return;
+  el.textContent = !f ? '' : d > today() ? 'Prima scadenza il ' + fmtD(d) + ', poi si ripete da sola.' : 'Questa la segno subito. Prossima: ' + fmtD(dopoPeriodo(d, f)) + '.';
+}
+A.svRip = (f) => { S.tmp.sv.rip = f; document.querySelectorAll('#sv-rip .chip').forEach((c) => c.classList.toggle('on', c.dataset.id === f)); svRip(); };
 A.svPick = (k, id) => { S.tmp.sv[k] = id; document.querySelectorAll(`#sv-${k} .chip`).forEach((c) => c.classList.toggle('on', c.dataset.id === id)); };
 A.svSalva = async () => {
   if (guard()) return;
   const importo = num(val('sv-imp'));
   if (!importo) return toast('Inserisci l\'importo', true);
-  const { tipo, cat, met } = S.tmp.sv;
+  const { tipo, cat, met, rip } = S.tmp.sv;
+  const data = val('sv-data') || today(), desc = val('sv-desc');
+  const nome = desc || catName(cat);
+  if (rip && !desc && !cat) return toast('Scrivi cosa è o scegli la categoria', true);
   const allegato = await caricaAllegato(fileDi('sv-file'));
-  await q(sb.from('pagamenti').insert({ casa_id: S.casaId, tipo, categoria_id: cat, metodo_id: met, importo, descrizione: val('sv-desc') || null, data: val('sv-data') || today(), allegato }));
-  toast('Salvato'); go('mese');
+  let voceId = null;
+  if (rip) {
+    /* la spesa che si ripete diventa una voce: da lì nascono le scadenze */
+    const pagata = data <= today();
+    const v = await q(sb.from('voci').insert({ casa_id: S.casaId, tipo, nome, categoria_id: cat, importo_tipo: 'fisso', importo_stimato: importo, frequenza: rip, prima_scadenza: pagata ? dopoPeriodo(data, rip) : data, metodo_id: met }).select().single());
+    voceId = v.id;
+    if (!pagata) { toast('Spesa ricorrente creata'); return go('mese'); }
+  }
+  await q(sb.from('pagamenti').insert({ casa_id: S.casaId, tipo, categoria_id: cat, metodo_id: met, importo, descrizione: desc || null, data, allegato, voce_id: voceId }));
+  toast(rip ? 'Salvata, e si ripeterà' : 'Salvato'); go('mese');
 };
 
 /* ---------------- elenco voci ---------------- */
@@ -2659,8 +2679,7 @@ V.mese = async () => {
 
   return `${testata}
   <div class="stack-l">
-    ${!nVoci.length && isNow ? `<div class="note g"><div class="bold">Imposta la tua casa</div><div class="small">Scegli le spese che hai: in due minuti l'app è pronta.</div><a class="btn fill" href="#/benvenuto">Inizia</a></div>` : ''}
-    ${hero}
+        ${hero}
     ${budHtml}
     <div class="stack" style="gap:.7rem">
       <div class="between"><h2 class="h2b">Segna una spesa</h2><span class="small link">tocca una categoria</span></div>
