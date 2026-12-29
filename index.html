@@ -2790,12 +2790,13 @@ A.tasti = (catId, tipo = 'uscita') => {
   if (guard()) return;
   const c = catId ? byId(S.cat, catId) : catMadri(tipo)[0];
   const metUlt = localStorage.getItem('metodo-' + S.casaId);
-  S.tmp.k = { expr: '', cat: c?.id || null, tipo: c?.tipo || tipo, data: today(), met: S.met.some((m) => m.id === metUlt && !m.archiviato) ? metUlt : null };
+  S.tmp.k = { expr: '', cat: c?.id || null, tipo: c?.tipo || tipo, data: today(), rip: '', met: S.met.some((m) => m.id === metUlt && !m.archiviato) ? metUlt : null };
   sheet(`<div id="k-head"></div><div id="k-sub"></div>
     <div class="k-disp"><div id="k-expr" class="tiny muted"></div><div id="k-val" class="k-val">0 €</div></div>
     <input id="k-desc" class="inp" placeholder="Nota (facoltativa): es. pizzeria" data-nofocus="1">
     <div class="chips scroll" id="k-met"></div>
     <div class="chips" id="k-data"></div>
+    <div class="chips scroll" id="k-rip"></div>
     <div class="keys">${['7', '8', '9', '⌫', '4', '5', '6', '+', '1', '2', '3', '−', ',', '0', '00', 'ok'].map((k) => k === 'ok'
       ? `<button class="key key-ok" onclick="A.kSalva()" aria-label="Salva">${icon('check', 26)}</button>`
       : `<button class="key ${/[⌫+−]/.test(k) ? 'key-op' : ''}" onclick="A.k('${k}')">${k}</button>`).join('')}</div>`);
@@ -2818,6 +2819,7 @@ function kDisegna() {
   $('#k-val').style.color = entr ? 'var(--pos)' : '';
   $('#k-expr').textContent = /[+−]/.test(k.expr) ? k.expr : '';
   $('#k-met').innerHTML = S.met.filter((m) => !m.archiviato).map((m) => `<button class="chip ${m.id === k.met ? 'on' : ''}" onclick="S.tmp.k.met=S.tmp.k.met==='${m.id}'?null:'${m.id}';kDisegna()">${esc(m.nome)}</button>`).join('');
+  $('#k-rip').innerHTML = `<span class="tiny muted" style="align-self:center;white-space:nowrap">Si ripete?</span>` + SV_RIP.map(([f, l]) => `<button class="chip ${k.rip === f ? 'on' : ''}" onclick="S.tmp.k.rip='${f}';kDisegna()">${l}</button>`).join('');
   const ieri = addDays(today(), -1), altra = k.data !== today() && k.data !== ieri;
   $('#k-data').innerHTML = `<button class="chip ${k.data === today() ? 'on' : ''}" onclick="S.tmp.k.data=today();kDisegna()">Oggi</button>
     <button class="chip ${k.data === ieri ? 'on' : ''}" onclick="S.tmp.k.data='${ieri}';kDisegna()">Ieri</button>
@@ -2849,9 +2851,18 @@ A.kSalva = async () => {
   if (!(importo > 0)) return toast('Scrivi l\'importo', true);
   if (!k.cat) return toast('Scegli la categoria', true);
   if (k.met) localStorage.setItem('metodo-' + S.casaId, k.met);
-  const r = await q(sb.from('pagamenti').insert({ casa_id: S.casaId, tipo: k.tipo, categoria_id: k.cat, importo, metodo_id: k.met, data: k.data, descrizione: val('k-desc') || null }).select().single());
+  const desc = val('k-desc');
+  let voceId = null, soloVoce = false;
+  if (k.rip) {
+    /* la spesa che si ripete diventa una voce: da lì nascono le scadenze */
+    const pagata = k.data <= today();
+    const v = await q(sb.from('voci').insert({ casa_id: S.casaId, tipo: k.tipo, nome: desc || catName(k.cat), categoria_id: k.cat, importo_tipo: 'fisso', importo_stimato: importo, frequenza: k.rip, prima_scadenza: pagata ? dopoPeriodo(k.data, k.rip) : k.data, metodo_id: k.met }).select().single());
+    voceId = v.id; soloVoce = !pagata;
+  }
+  if (soloVoce) { closeSheet(); toast('Spesa ricorrente creata'); return render(); }
+  const r = await q(sb.from('pagamenti').insert({ casa_id: S.casaId, tipo: k.tipo, categoria_id: k.cat, importo, metodo_id: k.met, data: k.data, descrizione: desc || null, voce_id: voceId }).select().single());
   closeSheet();
-  toast(`${k.tipo === 'entrata' ? 'Entrata' : 'Spesa'} di ${eur(importo)} salvata`, false, ['Annulla', async () => { await q(sb.from('pagamenti').update({ annullato_il: new Date().toISOString() }).eq('id', r.id)); toast('Annullata'); render(); }]);
+  toast(`${k.tipo === 'entrata' ? 'Entrata' : 'Spesa'} di ${eur(importo)} salvata`, false, ['Annulla', async () => { await q(sb.from('pagamenti').update({ annullato_il: new Date().toISOString() }).eq('id', r.id)); if (voceId) await q(sb.from('voci').update({ stato: 'archiviata' }).eq('id', voceId)); toast('Annullata'); render(); }]);
   render();
 };
 
