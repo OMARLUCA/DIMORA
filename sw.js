@@ -1,6 +1,6 @@
 // Dimora - Copyright (c) 2026 Omar Cazzaniga. Tutti i diritti riservati.
 // Service worker dell'app Dimora: fa funzionare l'app anche senza connessione
-const VERSIONE = 'dimora-v28';
+const VERSIONE = 'dimora-v29';
 const BASE = ['./', './index.html', './dimora.css', './dimora-01-icone.js', './dimora-02-logo-qr.js', './dimora-03-base.js', './dimora-04-strumenti.js', './dimora-05-avvio.js', './dimora-06-bilancio.js', './dimora-07-anno-budget.js', './dimora-08-cambusa.js', './dimora-09-spesa.js', './dimora-10-promemoria-impostazioni.js', './dimora-11-documenti.js', './dimora-12-home.js', './dimora-13-grafici.js', './dimora-14-obiettivi-categorie.js', './dimora-15-aiuti.js', './dimora-16-carte.js', './dimora-17-estratto.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {

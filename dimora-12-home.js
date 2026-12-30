@@ -118,7 +118,7 @@ V.mese = async () => {
         ${hero}
     ${budHtml}
     <div class="stack" style="gap:.7rem">
-      <div class="between"><h2 class="h2b">Segna una spesa</h2><span class="small link">tocca una categoria</span></div>
+      <div class="between"><h2 class="h2b">Spese del mese</h2><span class="small link">tocca per vedere il dettaglio</span></div>
       <div class="tiles">${catMadri('uscita').map(tile).join('')}</div></div>
     <div class="stack" id="da-pagare"><div class="between"><h2 class="h2b">Da pagare</h2><a class="small bold link" href="#/voci">Tutte le voci ›</a></div>
       ${scad.length ? `<div class="card list">${scad.map(rigaScad).join('')}</div><div class="tiny muted">Scorri una riga verso sinistra per saltare la scadenza.</div>` : '<div class="card empty">Niente da pagare in questo mese 🎉</div>'}</div>
